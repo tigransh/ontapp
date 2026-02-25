@@ -1,0 +1,139 @@
+PREFIX board: <http://ipia.sci.am/lemp/chess/board5#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+PREFIX unl:   <http://ipia.sci.am/unl#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+
+#############################
+### Specific properties
+###########################
+
+### All “left neighbours” of WhiteKing
+SELECT ?n
+WHERE {
+  board:WhiteKing chess:leftNeighborOf ?n .
+}
+
+
+### All diagonal neighbours (upper-left only) of WhiteKing
+SELECT ?n
+WHERE {
+  board:WhiteKing chess:upperLeftDiagonalNeighborOf ?n .
+}
+
+### Get all 8-direction neighbours of WhiteKing, but keep direction in result
+SELECT ?dir ?n
+WHERE {
+  VALUES ?dir {
+    chess:leftNeighborOf chess:rightNeighborOf
+    chess:upperNeighborOf chess:lowerNeighborOf
+    chess:upperLeftDiagonalNeighborOf chess:upperRightDiagonalNeighborOf
+    chess:lowerLeftDiagonalNeighborOf chess:lowerRightDiagonalNeighborOf
+  }
+  board:WhiteKing ?dir ?n .
+}
+ORDER BY ?dir ?n
+
+############################
+### More Abstract queries 
+###########################
+
+### Any directional adjacent neighbour (uses subPropertyOf*)
+### Will return neighbours regardless of direction if the ontology sets each direction 
+### as a subproperty of chess:directionalAdjacentNeighborOf.
+
+SELECT ?rel ?n
+WHERE {
+  board:WhiteKing ?rel ?n .
+  ?rel rdfs:subPropertyOf* chess:directionalAdjacentNeighborOf .
+}
+ORDER BY ?rel ?n
+
+### Any spatial neighbour (includes directional adjacency + other spatial relations)
+ 
+SELECT ?rel ?n
+WHERE {
+  board:WhiteKing ?rel ?n .
+  ?rel rdfs:subPropertyOf* chess:spatialNeighborOf .
+}
+ORDER BY ?rel ?n
+
+### Any neighbour at all (most abstract chess neighbour)
+
+SELECT ?rel ?n
+WHERE {
+  board:WhiteKing ?rel ?n .
+  ?rel rdfs:subPropertyOf* chess:neighborOf .
+}
+ORDER BY ?rel ?n
+
+#########################
+### Up to UNL properties
+#######################
+
+
+### Retrieve neighbours via UNL “locatedIn” (forward readable UNL property)
+### Because the directional/spatial neighbour properties were anchored as subproperties of unl:locatedIn:
+
+SELECT ?rel ?n
+WHERE {
+  board:WhiteKing ?rel ?n .
+  ?rel rdfs:subPropertyOf* unl:locatedIn .
+}
+ORDER BY ?rel ?n
+
+### (If present) Walk up to the original UNL template unl:plt
+### Works if the ontology has unl:locatedIn rdfs:subPropertyOf unl:plt 
+### (or if unl:plt is a parent of locatedIn).
+
+SELECT ?rel ?n
+WHERE {
+  board:WhiteKing ?rel ?n .
+  ?rel rdfs:subPropertyOf* unl:plt .
+}
+ORDER BY ?rel ?n
+
+
+###############################################
+### Inverse-direction queries (using inverse property paths)
+##############################################
+
+### "Who has WhiteKing as a left neighbour?”
+### Instead of asserting both directions, we can query inverse edges:
+
+SELECT ?p
+WHERE {
+  ?p chess:leftNeighborOf board:WhiteKing .
+}
+ORDER BY ?p
+
+
+### Using property-path inverse for “any directional relation pointing to WhiteKing”
+
+SELECT ?p ?rel
+WHERE {
+  ?p ?rel board:WhiteKing .
+  ?rel rdfs:subPropertyOf* chess:directionalAdjacentNeighborOf .
+}
+ORDER BY ?rel ?p
+
+
+################################################################
+### Show the UNL parent chain for each neighbour relation (debug/inspection)
+#################################################################
+
+### For each neighbour edge, show which UNL super-property it maps to
+
+SELECT ?rel ?unlParent ?n
+WHERE {
+  board:WhiteKing ?rel ?n .
+  ?rel rdfs:subPropertyOf* ?unlParent .
+  FILTER(STRSTARTS(STR(?unlParent), STR(unl:)))
+}
+ORDER BY ?rel ?unlParent ?n
+
+
+
+
+
+
+

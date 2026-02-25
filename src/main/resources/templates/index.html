@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Web App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .message-card {
+            transition: transform 0.2s;
+        }
+
+        .message-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .hero-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4rem 0;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/ontologies">
+                <i class="fas fa-globe me-2"></i>LEMP Ontology App
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/ontologies">Ontologies</a>
+                <a class="nav-link" href="/models">Models</a>
+                <a class="nav-link" href="/about">About</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <!-- <div class="hero-section">
+        <div class="container text-center">
+            <h1 class="display-4 mb-4">Knowledge Management System</h1>
+            <p class="lead">Simple web application for managing content</p>
+            <div class="row justify-content-center">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-comments me-2"></i>Messages
+                                <span class="badge bg-primary ms-2" th:text="${messageCount}">0</span>
+                            </h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-search me-2"></i>SPARQL Queries
+                                <span class="badge bg-success ms-2" th:text="${#lists.size(sparqlQueries)}">0</span>
+                            </h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-brain me-2"></i>Knowledge Chunks
+                                <span class="badge bg-info ms-2" th:text="${#lists.size(knowledgeChunks)}">0</span>
+                            </h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> -->
+
+    <!-- Database Selection Section -->
+    <div class="container mt-4">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-database me-2"></i>Ontology Management
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-info mb-3">Available Databases</h6>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <form th:each="repo : ${repositories}" th:action="@{/switch-repository}"
+                                        method="post" class="d-inline">
+                                        <input type="hidden" name="repositoryName" th:value="${repo}">
+                                        <button type="submit" class="badge border-0"
+                                            th:classappend="${repo == currentRepository} ? 'bg-primary' : 'bg-secondary'"
+                                            style="cursor: pointer;">
+                                            <span th:text="${repo}"></span>
+                                        </button>
+                                    </form>
+                                </div>
+                                <div th:if="${#lists.isEmpty(repositories)}" class="text-muted">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>No databases available
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-warning mb-3">Create New Database</h6>
+                                <form th:action="@{/create-repository}" method="post" class="d-flex gap-2">
+                                    <input type="text" class="form-control" name="repositoryName"
+                                        placeholder="Enter database name..." required pattern="[a-zA-Z0-9_-]+"
+                                        title="Only letters, numbers, underscores and hyphens allowed">
+                                    <button type="submit" class="btn btn-warning">
+                                        <i class="fas fa-plus me-1"></i>Create
+                                    </button>
+                                </form>
+                                <small class="text-muted mt-1 d-block">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Database names can contain letters, numbers, underscores, and hyphens only.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mt-4">
+        <!-- SPARQL Query Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-search me-2"></i>Execute SPARQL Query
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/execute-sparql}" method="post">
+                            <div class="mb-3">
+                                <label for="sparql-query" class="form-label">SPARQL Query</label>
+                                <textarea class="form-control" id="sparql-query" name="query" rows="6"
+                                    placeholder="Enter your SPARQL query here..." required
+                                    th:text="${executedQuery}"></textarea>
+                                <div class="form-text">Supported query types: SELECT, CONSTRUCT, ASK</div>
+                            </div>
+
+                            <!-- Quick Query Dropdown -->
+                            <div class="mb-3">
+                                <label class="form-label">Quick Queries:</label>
+                                <div class="d-flex gap-2">
+                                    <select class="form-select form-select-sm" id="quick-query-select"
+                                        style="max-width: 300px;">
+                                        <option value="">Select a query...</option>
+                                        <option value="SELECT * WHERE { ?s ?p ?o } LIMIT 50">
+                                            📋 Show All Triples (50)
+                                        </option>
+                                        <option value="SELECT (COUNT(*) as ?count) WHERE { ?s ?p ?o }">
+                                            🔢 Count All Triples
+                                        </option>
+                                        <option value="SELECT DISTINCT ?s WHERE { ?s ?p ?o } LIMIT 50">
+                                            🏷️ Distinct Subjects (50)
+                                        </option>
+                                        <option value="SELECT DISTINCT ?p WHERE { ?s ?p ?o } LIMIT 50">
+                                            🔗 Distinct Predicates (50)
+                                        </option>
+                                        <option value="SELECT DISTINCT ?o WHERE { ?s ?p ?o } LIMIT 50">
+                                            📦 Distinct Objects (50)
+                                        </option>
+                                        <option value="SELECT DISTINCT ?class WHERE { ?s a ?class } LIMIT 50">
+                                            🔷 Classes (50)
+                                        </option>
+                                        <option value="SELECT DISTINCT ?prop WHERE { ?s ?prop ?o } LIMIT 50">
+                                            🌐 Properties (50)
+                                        </option>
+                                        <option value="SELECT ?s ?p ?o WHERE { ?s ?p ?o } ORDER BY ?s LIMIT 25">
+                                            📊 Ordered Triples (25)
+                                        </option>
+                                        <option value="ASK { ?s ?p ?o }">
+                                            ❓ Has Any Data?
+                                        </option>
+                                        <option value="SELECT ?s ?p ?o WHERE { ?s ?p ?o } ORDER BY DESC(?s) LIMIT 25">
+                                            🔄 Reverse Ordered Triples (25)
+                                        </option>
+                                        <option
+                                            value="SELECT DISTINCT ?type WHERE { ?s a ?type } GROUP BY ?type ORDER BY COUNT(?s)">
+                                            📈 Most Common Types
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-play me-1"></i>Execute Query
+                            </button>
+                        </form>
+
+                        <!-- Query History Section (shows server-side SPARQL Queries list) -->
+                        <div class="mt-4">
+                            <h6 class="text-muted mb-2">
+                                <i class="fas fa-history me-1"></i>Query History
+                            </h6>
+                            <div class="border rounded p-2"
+                                style="max-height: calc(5 * 120px); overflow-y: auto; background-color: #f8f9fa;">
+                                <div th:if="${#lists.isEmpty(sparqlQueries)}" class="text-center py-3">
+                                    <i class="fas fa-search fa-2x text-muted mb-2"></i>
+                                    <div class="text-muted">No SPARQL queries executed yet. Try executing one above!
+                                    </div>
+                                </div>
+
+                                <div th:unless="${#lists.isEmpty(sparqlQueries)}" class="row">
+                                    <div th:each="query : ${sparqlQueries}" class="col-12 mb-3">
+                                        <div class="card">
+                                            <div class="card-body">
+                                                <div class="d-flex justify-content-between align-items-start">
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="card-title mb-1">
+                                                            <i class="fas fa-code me-1"></i>
+                                                            <span
+                                                                th:text="${query.description ?: 'SPARQL Query'}">Query</span>
+                                                            <span th:if="${query.executed}"
+                                                                class="badge bg-success ms-2">Executed</span>
+                                                            <span th:unless="${query.executed}"
+                                                                class="badge bg-warning ms-2">Failed</span>
+                                                        </h6>
+                                                        <pre class="card-text small"
+                                                            th:text="${query.query}">Query content</pre>
+                                                    </div>
+                                                    <div class="text-end">
+                                                        <small class="text-muted d-block"
+                                                            th:text="${query.formattedTimestamp}">Timestamp</small>
+                                                        <div class="mt-2">
+                                                            <button type="button"
+                                                                class="btn btn-outline-primary btn-sm me-2 use-query-btn"
+                                                                th:data-query="${query.query}">
+                                                                <i class="fas fa-arrow-up me-1"></i>Use Query
+                                                            </button>
+                                                            <form th:action="@{/delete-sparql}" method="post"
+                                                                class="d-inline">
+                                                                <input type="hidden" name="id" th:value="${query.id}">
+                                                                <button type="submit"
+                                                                    class="btn btn-outline-danger btn-sm">
+                                                                    <i class="fas fa-trash"></i>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Query Results Section -->
+                        <div th:if="${queryResult}" class="mt-4">
+                            <!-- Hidden data for visualization -->
+                            <div id="graphData" style="display: none;">
+                                <div id="graphDataJson" th:text="${queryDataJson}"></div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="text-success mb-0">
+                                    <i class="fas fa-check-circle me-2"></i>Query Results
+                                </h6>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="visualizeBtn">
+                                    <i class="fas fa-project-diagram me-1"></i>Visualize
+                                </button>
+                            </div>
+
+                            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                                <table class="table table-striped table-hover table-sm">
+                                    <thead class="table-dark sticky-top">
+                                        <tr>
+                                            <th th:each="header : ${queryHeaders}" th:text="${#strings.trim(header)}"
+                                                scope="col" style="min-width: 200px;">Column</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="row : ${queryDataRows}">
+                                            <td th:each="cell : ${row}" th:text="${#strings.trim(cell) ?: ''}"
+                                                style="word-break: break-all; max-width: 300px;">Value</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Query Error Section -->
+                        <div th:if="${queryError}" class="mt-4">
+                            <h6 class="text-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Query Error
+                            </h6>
+                            <div class="alert alert-danger" role="alert">
+                                <pre th:text="${queryError}" class="mb-0">Error message</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Knowledge Chunk Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-brain me-2"></i>Add Knowledge Chunk
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/add-knowledge-chunk}" method="post">
+                            <div class="mb-3">
+                                <label for="chunk-content" class="form-label">Knowledge Content</label>
+                                <textarea class="form-control" id="chunk-content" name="content" rows="4"
+                                    placeholder="Enter the knowledge content here..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-info">
+                                <i class="fas fa-save me-1"></i>Save Knowledge Chunk
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Message Form -->
+        <!-- <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-plus me-2"></i>Add New Message
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/add-message}" method="post">
+                            <div class="row">W
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="author" class="form-label">Your Name (Optional)</label>
+                                        <input type="text" class="form-control" id="author" name="author" 
+                                               placeholder="Enter your name">
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="mb-3">
+                                        <label for="content" class="form-label">Message</label>
+                                        <input type="text" class="form-control" id="content" name="content" 
+                                               placeholder="What's on your mind?" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane me-1"></i>Post Message
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div> -->
+
+
+
+        <!-- Knowledge Chunks List -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-brain me-2"></i>Knowledge Chunks
+                            <span class="badge bg-info ms-2" th:text="${#lists.size(knowledgeChunks)}">0</span>
+                        </h5>
+                        <form th:action="@{/process-all-knowledge-chunks}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-outline-success btn-sm">
+                                <i class="fas fa-cogs me-1"></i>Process All
+                            </button>
+                        </form>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(knowledgeChunks)}" class="text-center py-4">
+                            <i class="fas fa-brain fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No knowledge chunks added yet. Add your first chunk above!</p>
+                        </div>
+
+                        <div th:unless="${#lists.isEmpty(knowledgeChunks)}" class="row">
+                            <div th:each="chunk : ${knowledgeChunks}" class="col-md-6 col-lg-4 mb-3">
+                                <div class="card h-100"
+                                    th:classappend="${chunk.processed} ? 'border-success' : 'border-warning'">
+                                    <div class="card-header">
+                                        <h6 class="mb-0" th:text="${chunk.title}">Title</h6>
+                                        <div class="mt-1">
+                                            <span th:if="${chunk.processed}" class="badge bg-success">
+                                                <i class="fas fa-check me-1"></i>Processed
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="text-muted small mb-2">
+                                            <i class="fas fa-tag me-1"></i>
+                                            <span th:text="${chunk.category}">Category</span>
+                                        </p>
+                                        <p class="text-muted small mb-2">
+                                            <i class="fas fa-globe me-1"></i>
+                                            <span th:text="${chunk.domain}">Domain</span>
+                                        </p>
+                                        <div class="mb-2">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                <p class="text-muted small mb-0">
+                                                    <i class="fas fa-database me-1"></i>
+                                                    <span>Repository:</span>
+                                                </p>
+                                                <button type="button" 
+                                                    class="btn btn-sm btn-outline-secondary edit-repository-btn"
+                                                    th:data-chunk-id="${chunk.id}"
+                                                    title="Edit repository">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                            </div>
+                                            <div class="repository-display mt-1">
+                                                <span th:if="${chunk.repository != null && !chunk.repository.isEmpty()}" 
+                                                    class="badge bg-info repository-badge" 
+                                                    th:text="${chunk.repository}">
+                                                    Repository
+                                                </span>
+                                                <span th:unless="${chunk.repository != null && !chunk.repository.isEmpty()}" 
+                                                    class="badge bg-secondary repository-badge">
+                                                    No repository selected
+                                                </span>
+                                            </div>
+                                            <div class="repository-edit mt-1" style="display: none;">
+                                                <select class="form-select form-select-sm repository-select"
+                                                    th:data-chunk-id="${chunk.id}" required>
+                                                    <option value="" th:selected="${chunk.repository == null || chunk.repository.isEmpty()}">Select a repository...</option>
+                                                    <option th:each="repo : ${repositories}"
+                                                            th:value="${repo}"
+                                                            th:text="${repo}"
+                                                            th:selected="${chunk.repository == repo}">
+                                                        Repository
+                                                    </option>
+                                                </select>
+                                                <div class="mt-1">
+                                                    <button type="button" 
+                                                        class="btn btn-sm btn-success save-repository-btn"
+                                                        th:data-chunk-id="${chunk.id}">
+                                                        <i class="fas fa-check me-1"></i>Save
+                                                    </button>
+                                                    <button type="button" 
+                                                        class="btn btn-sm btn-secondary cancel-repository-btn"
+                                                        th:data-chunk-id="${chunk.id}">
+                                                        <i class="fas fa-times me-1"></i>Cancel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <p class="card-text" th:text="${#strings.abbreviate(chunk.content, 100)}">
+                                            Content preview...
+                                        </p>
+                                        <p class="text-muted small mb-0">
+                                            <i class="fas fa-calendar me-1"></i>
+                                            <span th:text="${chunk.formattedTimestamp}">Created date</span>
+                                        </p>
+
+                                        <!-- Processing Status Display (for unprocessed chunks) -->
+                                        <div th:if="${!chunk.processed}" th:id="'status-' + ${chunk.id}"
+                                            class="processing-status mt-3" style="display: none;"
+                                            data-chunk-id="${chunk.id}">
+                                            <div class="alert alert-info mb-2">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="spinner-border spinner-border-sm me-2" role="status">
+                                                        <span class="visually-hidden">Processing...</span>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <div class="fw-bold status-step">Initializing...</div>
+                                                        <div class="small text-muted status-output">Preparing Python
+                                                            environment...</div>
+                                                        <div class="small text-muted status-duration">Duration: <span
+                                                                class="duration">0s</span></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Processing Status Display (for processed chunks being reprocessed) -->
+                                        <div th:if="${chunk.processed}" th:id="'status-' + ${chunk.id}"
+                                            class="processing-status mt-3" style="display: none;"
+                                            data-chunk-id="${chunk.id}">
+                                            <div class="alert alert-info mb-2">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="spinner-border spinner-border-sm me-2" role="status">
+                                                        <span class="visually-hidden">Processing...</span>
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <div class="fw-bold status-step">Initializing...</div>
+                                                        <div class="small text-muted status-output">Preparing Python
+                                                            environment...</div>
+                                                        <div class="small text-muted status-duration">Duration: <span
+                                                                class="duration">0s</span></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- RDF Results Display -->
+                                        <div th:if="${chunk.processed}" class="rdf-results mt-3"
+                                            style="display: block;">
+                                            <div class="alert alert-success">
+                                                <div class="d-flex align-items-center mb-2">
+                                                    <i class="fas fa-check-circle me-2"></i>
+                                                    <strong>RDF Generated Successfully</strong>
+                                                </div>
+                                                <div class="d-flex gap-2">
+                                                    <button type="button"
+                                                        class="btn btn-outline-info btn-sm view-rdf-btn"
+                                                        th:data-chunk-id="${chunk.id}"
+                                                        th:data-chunk-title="${chunk.title}">
+                                                        <i class="fas fa-eye me-1"></i>View RDF
+                                                    </button>
+                                                    <button type="button"
+                                                        class="btn btn-outline-primary btn-sm add-to-ontology-btn"
+                                                        th:data-chunk-id="${chunk.id}"
+                                                        th:data-chunk-title="${chunk.title}">
+                                                        <i class="fas fa-database me-1"></i>Add to Ontology
+                                                    </button>
+                                                    <button type="button"
+                                                        class="btn btn-outline-success btn-sm visualize-rdf-btn"
+                                                        th:data-chunk-id="${chunk.id}"
+                                                        th:data-chunk-title="${chunk.title}">
+                                                        <i class="fas fa-project-diagram me-1"></i>Visualize
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Dynamic RDF Results Display (for processing chunks) -->
+                                        <div id="dynamic-rdf-results-${chunk.id}" class="rdf-results mt-3"
+                                            style="display: none;">
+                                            <div class="alert alert-success">
+                                                <div class="d-flex align-items-center mb-2">
+                                                    <i class="fas fa-check-circle me-2"></i>
+                                                    <strong>RDF Generated Successfully</strong>
+                                                </div>
+                                                <div class="d-flex gap-2">
+                                                    <button type="button"
+                                                        class="btn btn-outline-info btn-sm view-rdf-btn"
+                                                        th:data-chunk-id="${chunk.id}"
+                                                        th:data-chunk-title="${chunk.title}">
+                                                        <i class="fas fa-eye me-1"></i>View RDF
+                                                    </button>
+                                                    <button type="button"
+                                                        class="btn btn-outline-primary btn-sm add-to-ontology-btn"
+                                                        th:data-chunk-id="${chunk.id}"
+                                                        th:data-chunk-title="${chunk.title}">
+                                                        <i class="fas fa-database me-1"></i>Add to Ontology
+                                                    </button>
+                                                    <button type="button"
+                                                        class="btn btn-outline-success btn-sm visualize-rdf-btn"
+                                                        th:data-chunk-id="${chunk.id}"
+                                                        th:data-chunk-title="${chunk.title}">
+                                                        <i class="fas fa-project-diagram me-1"></i>Visualize
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-footer d-flex justify-content-between">
+                                        <div>
+                                            <div class="d-inline me-2">
+                                                <input type="hidden" name="chunkId" th:value="${chunk.id}">
+                                                <button type="button" class="btn btn-outline-primary btn-sm process-btn"
+                                                    th:disabled="${chunk.processed}">
+                                                    <i class="fas fa-cogs me-1"></i>
+                                                    <span
+                                                        th:text="${chunk.processed} ? 'Processed' : 'Process'">Process</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <form th:action="@{/delete-knowledge-chunk}" method="post" class="d-inline">
+                                            <input type="hidden" name="id" th:value="${chunk.id}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                <i class="fas fa-trash me-1"></i>Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <!-- <div class="row mt-5">
+            <div class="col-12">
+                <h3 class="text-center mb-4">Features</h3>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-rocket fa-3x text-primary mb-3"></i>
+                        <h5 class="card-title">Spring Boot</h5>
+                        <p class="card-text">Built with Spring Boot for rapid development and deployment.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-code fa-3x text-success mb-3"></i>
+                        <h5 class="card-title">Thymeleaf</h5>
+                        <p class="card-text">Server-side template engine for dynamic web pages.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-mobile-alt fa-3x text-info mb-3"></i>
+                        <h5 class="card-title">Responsive</h5>
+                        <p class="card-text">Mobile-friendly design that works on all devices.</p>
+                    </div>
+                </div>
+            </div>
+        </div> -->
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light mt-5 py-4">
+        <div class="container text-center">
+            <p class="mb-0">&copy; 2024 Simple Web App. Built with Spring Boot and Thymeleaf.</p>
+        </div>
+    </footer>
+
+    <!-- Graph Visualization Modal -->
+    <div class="modal fade" id="graphModal" tabindex="-1" aria-labelledby="graphModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="graphModalLabel">
+                        <i class="fas fa-project-diagram me-2"></i>Graph Visualization
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div id="graphContainer" style="width: 100%; height: 600px; position: relative;">
+                        <div id="graphControls" class="position-absolute top-0 end-0 p-2" style="z-index: 1000;">
+                            <div class="btn-group-vertical" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-secondary mb-1" id="shuffleBtn"
+                                    title="Shuffle Layout">
+                                    <i class="fas fa-random"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary mb-1" id="toggleLabelsBtn"
+                                    title="Toggle Labels">
+                                    <i class="fas fa-tag"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary mb-1" id="centerBtn"
+                                    title="Center Graph">
+                                    <i class="fas fa-crosshairs"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary mb-1" id="resetZoomBtn"
+                                    title="Reset Zoom">
+                                    <i class="fas fa-search-minus"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="fitToScreenBtn"
+                                    title="Fit to Screen">
+                                    <i class="fas fa-expand-arrows-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <svg id="graphSvg" width="100%" height="100%"></svg>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <small class="text-muted me-auto">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Drag nodes • Mouse wheel to zoom • Use controls: Shuffle 🔀 | Labels 🏷️ | Center 🎯 | Reset 🔍
+                        | Fit 📐
+                    </small>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RDF Content Modal -->
+    <div class="modal fade" id="rdfModal" tabindex="-1" aria-labelledby="rdfModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="rdfModalLabel">
+                        <i class="fas fa-code me-2"></i>RDF Content
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6>Knowledge Chunk: <span id="rdfChunkTitle"></span></h6>
+                            <div>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="copyRdfBtn">
+                                    <i class="fas fa-copy me-1"></i>Copy RDF
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success" id="visualizeRdfBtn">
+                                    <i class="fas fa-project-diagram me-1"></i>Visualize
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="border rounded p-3" style="background-color: #f8f9fa;">
+                        <pre id="rdfContent"
+                            style="white-space: pre-wrap; word-wrap: break-word; margin: 0; font-family: 'Courier New', monospace; font-size: 0.9em;"></pre>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <small class="text-muted me-auto">
+                        <i class="fas fa-info-circle me-1"></i>
+                        RDF content in Turtle format
+                    </small>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="/js/status-polling.js"></script>
+
+    <!-- Query Visualization and Quick Query Functionality -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Handle query results visualization
+            const visualizeBtn = document.getElementById('visualizeBtn');
+            if (visualizeBtn) {
+                visualizeBtn.addEventListener('click', function () {
+                    const graphDataJson = document.getElementById('graphDataJson');
+                    if (graphDataJson && graphDataJson.textContent.trim()) {
+                        try {
+                            const queryData = JSON.parse(graphDataJson.textContent.trim());
+                            visualizeQueryResults(queryData);
+                        } catch (e) {
+                            console.error('Failed to parse query data for visualization:', e);
+                            alert('Failed to visualize query results. Invalid data format.');
+                        }
+                    } else {
+                        alert('No query results available to visualize.');
+                    }
+                });
+            }
+
+            // Handle quick query dropdown - auto-load on selection
+            const quickQuerySelect = document.getElementById('quick-query-select');
+            const queryTextarea = document.getElementById('sparql-query');
+
+            if (quickQuerySelect) {
+                quickQuerySelect.addEventListener('change', function () {
+                    const selectedQuery = quickQuerySelect.value;
+                    if (selectedQuery) {
+                        queryTextarea.value = selectedQuery;
+
+                        // Add a subtle animation to show the query was loaded
+                        queryTextarea.style.backgroundColor = '#e8f5e8';
+                        setTimeout(() => {
+                            queryTextarea.style.backgroundColor = '';
+                        }, 300);
+
+                        // Reset the dropdown
+                        quickQuerySelect.value = '';
+                    }
+                });
+            }
+
+            // Track SPARQL query execution for history
+            const sparqlForm = document.querySelector('form[action*="sparql"]');
+            if (sparqlForm) {
+                sparqlForm.addEventListener('submit', function () {
+                    const query = queryTextarea ? queryTextarea.value.trim() : '';
+                    if (query) {
+                        // no-op: history now uses server-rendered list in Query History section
+                    }
+                });
+            }
+
+            // Wire up server-rendered "Use Query" buttons to load into textarea
+            document.querySelectorAll('.use-query-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const q = this.getAttribute('data-query');
+                    if (q && queryTextarea) {
+                        queryTextarea.value = q;
+                        queryTextarea.style.backgroundColor = '#e8f5e8';
+                        setTimeout(() => { queryTextarea.style.backgroundColor = ''; }, 300);
+                        queryTextarea.focus();
+                        // Scroll to top of textarea for visibility
+                        queryTextarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                });
+            });
+
+            // Repository edit functionality
+            document.querySelectorAll('.edit-repository-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const chunkId = this.getAttribute('data-chunk-id');
+                    const card = this.closest('.card');
+                    if (card) {
+                        const displayDiv = card.querySelector('.repository-display');
+                        const editDiv = card.querySelector('.repository-edit');
+                        if (displayDiv && editDiv) {
+                            displayDiv.style.display = 'none';
+                            editDiv.style.display = 'block';
+                        }
+                    }
+                });
+            });
+
+            document.querySelectorAll('.save-repository-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const chunkId = this.getAttribute('data-chunk-id');
+                    const card = this.closest('.card');
+                    if (card) {
+                        const select = card.querySelector('.repository-select');
+                        const repository = select ? select.value : '';
+                        
+                        // Validate that a repository is selected
+                        if (!repository || repository.trim() === '') {
+                            alert('Please select a repository');
+                            return;
+                        }
+                        
+                        // Save repository via API
+                        fetch(`/api/knowledge-chunks/${chunkId}/repository`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ repository: repository })
+                        })
+                        .then(response => {
+                            if (response.ok) {
+                                return response.json();
+                            }
+                            throw new Error('Failed to update repository');
+                        })
+                        .then(chunk => {
+                            // Update the display
+                            const displayDiv = card.querySelector('.repository-display');
+                            const editDiv = card.querySelector('.repository-edit');
+                            
+                            if (displayDiv && editDiv) {
+                                // Remove existing badges
+                                const existingBadges = displayDiv.querySelectorAll('.repository-badge');
+                                existingBadges.forEach(badge => badge.remove());
+                                
+                                // Create new badge based on repository value
+                                const badge = document.createElement('span');
+                                badge.className = 'badge repository-badge';
+                                
+                                if (chunk.repository && chunk.repository.trim() !== '') {
+                                    badge.className += ' bg-info';
+                                    badge.textContent = chunk.repository;
+                                } else {
+                                    badge.className += ' bg-secondary';
+                                    badge.textContent = 'No repository selected';
+                                }
+                                
+                                displayDiv.appendChild(badge);
+                                displayDiv.style.display = 'block';
+                                editDiv.style.display = 'none';
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error updating repository:', error);
+                            alert('Failed to update repository: ' + error.message);
+                        });
+                    }
+                });
+            });
+
+            document.querySelectorAll('.cancel-repository-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const chunkId = this.getAttribute('data-chunk-id');
+                    const card = this.closest('.card');
+                    if (card) {
+                        const displayDiv = card.querySelector('.repository-display');
+                        const editDiv = card.querySelector('.repository-edit');
+                        if (displayDiv && editDiv) {
+                            displayDiv.style.display = 'block';
+                            editDiv.style.display = 'none';
+                        }
+                    }
+                });
+            });
+        });
+
+        // Global variables for graph controls
+        let currentSimulation = null;
+        let currentNodes = null;
+        let currentLinks = null;
+        let currentLabels = null;
+        let labelsVisible = true;
+        let currentZoom = null;
+
+        // Query history management
+        let queryHistory = [];
+        const MAX_HISTORY_ITEMS = 20;
+        const QUERY_HISTORY_STORAGE_KEY = 'sparqlQueryHistory';
+
+        function loadQueryHistoryFromStorage() {
+            try {
+                const stored = localStorage.getItem(QUERY_HISTORY_STORAGE_KEY);
+                if (stored) {
+                    const parsed = JSON.parse(stored);
+                    if (Array.isArray(parsed)) {
+                        queryHistory = parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Failed to load query history from storage:', e);
+            }
+        }
+
+        function saveQueryHistoryToStorage() {
+            try {
+                localStorage.setItem(QUERY_HISTORY_STORAGE_KEY, JSON.stringify(queryHistory));
+            } catch (e) {
+                console.warn('Failed to save query history to storage:', e);
+            }
+        }
+
+        // Function to add query to history
+        function addToQueryHistory(query) {
+            if (!query || query.trim() === '') return;
+
+            // Remove if already exists (to move to top)
+            queryHistory = queryHistory.filter(q => q !== query);
+
+            // Add to beginning
+            queryHistory.unshift(query);
+
+            // Limit history size
+            if (queryHistory.length > MAX_HISTORY_ITEMS) {
+                queryHistory = queryHistory.slice(0, MAX_HISTORY_ITEMS);
+            }
+
+            updateQueryHistoryDisplay();
+            saveQueryHistoryToStorage();
+        }
+
+        // Function to update query history display
+        function updateQueryHistoryDisplay() {
+            const historyContainer = document.getElementById('query-history');
+            if (!historyContainer) return;
+
+            if (queryHistory.length === 0) {
+                historyContainer.innerHTML = `
+                    <div class="text-muted text-center py-3">
+                        <i class="fas fa-info-circle me-1"></i>
+                        No queries executed yet
+                    </div>
+                `;
+                return;
+            }
+
+            const historyHTML = queryHistory.map((query, index) => {
+                const truncatedQuery = query.length > 80 ? query.substring(0, 80) + '...' : query;
+                const timestamp = new Date().toLocaleTimeString();
+                return `
+                    <div class="query-history-item border-bottom py-2" style="cursor: pointer;" data-query="${query.replace(/"/g, '&quot;')}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <small class="text-muted">#${index + 1}</small>
+                                <div class="query-text" style="font-family: 'Courier New', monospace; font-size: 0.85em;">
+                                    ${truncatedQuery}
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-outline-secondary ms-2" onclick="event.stopPropagation(); loadQueryFromHistory('${query.replace(/"/g, '&quot;')}')" title="Load Query">
+                                <i class="fas fa-arrow-up"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            historyContainer.innerHTML = historyHTML;
+
+            // Add click handlers to history items
+            historyContainer.querySelectorAll('.query-history-item').forEach(item => {
+                item.addEventListener('click', function () {
+                    const query = this.getAttribute('data-query');
+                    loadQueryFromHistory(query);
+                });
+            });
+        }
+
+        // Function to load query from history
+        function loadQueryFromHistory(query) {
+            const queryTextarea = document.getElementById('sparql-query');
+            if (queryTextarea) {
+                queryTextarea.value = query;
+
+                // Add visual feedback
+                queryTextarea.style.backgroundColor = '#e3f2fd';
+                setTimeout(() => {
+                    queryTextarea.style.backgroundColor = '';
+                }, 300);
+
+                // Focus the textarea
+                queryTextarea.focus();
+            }
+        }
+
+        // Initialize query history on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            loadQueryHistoryFromStorage();
+            updateQueryHistoryDisplay();
+
+            // Optionally add the current textarea value if present and not empty
+            const textarea = document.getElementById('sparql-query');
+            if (textarea && textarea.value && textarea.value.trim().length > 0) {
+                // Do not add blindly on every load; only add when there are results shown
+                const hasResults = !!document.querySelector('[th\\:if="${queryResult}"]') || !!document.querySelector('[data-query-results]');
+                if (hasResults) {
+                    addToQueryHistory(textarea.value.trim());
+                }
+            }
+        }, { once: true });
+
+        // Function to visualize SPARQL query results
+        function visualizeQueryResults(queryData) {
+            console.log('Visualizing query results:', queryData);
+
+            if (!queryData.headers || !queryData.rows) {
+                alert('No valid data to visualize');
+                return;
+            }
+
+            const modalEl = document.getElementById('graphModal');
+            const svg = document.getElementById('graphSvg');
+            if (!modalEl || !svg) {
+                alert('Graph container not found');
+                return;
+            }
+
+            // Clear existing SVG content
+            while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+            const headers = queryData.headers;
+            const rows = queryData.rows;
+
+            if (rows.length === 0) {
+                alert('No data rows to visualize');
+                return;
+            }
+
+            // For SPARQL results, create a simple graph based on relationships
+            const nodes = new Map();
+            const links = [];
+
+            // Process each row
+            rows.forEach((row, rowIndex) => {
+                if (row.length >= 2) {
+                    const subject = row[0] || `entity_${rowIndex}_0`;
+                    const predicate = row[1] || `property_${rowIndex}_1`;
+                    const object = row[2] || `entity_${rowIndex}_2`;
+
+                    // Add nodes
+                    if (!nodes.has(subject)) {
+                        nodes.set(subject, { id: subject, label: subject, type: 'subject' });
+                    }
+                    if (!nodes.has(object)) {
+                        nodes.set(object, { id: object, label: object, type: 'object' });
+                    }
+
+                    // Add link
+                    links.push({
+                        source: subject,
+                        target: object,
+                        label: predicate
+                    });
+                }
+            });
+
+            const nodesArray = Array.from(nodes.values());
+            const width = svg.clientWidth || 900;
+            const height = svg.clientHeight || 600;
+
+            // Create force simulation
+            const simulation = d3.forceSimulation(nodesArray)
+                .force('link', d3.forceLink(links).id(d => d.id).distance(100))
+                .force('charge', d3.forceManyBody().strength(-300))
+                .force('center', d3.forceCenter(width / 2, height / 2))
+                .force('collision', d3.forceCollide().radius(30));
+
+            // Store references for controls
+            currentSimulation = simulation;
+            currentNodes = nodesArray;
+            currentLinks = links;
+
+            // Create a main container group for all elements
+            const mainGroup = d3.select(svg).append('g').attr('class', 'main-group');
+
+            // Create SVG groups inside the main group
+            const linkGroup = mainGroup.append('g').attr('class', 'links');
+            const nodeGroup = mainGroup.append('g').attr('class', 'nodes');
+            const labelGroup = mainGroup.append('g').attr('class', 'labels');
+
+            // Initialize zoom behavior
+            const zoom = d3.zoom()
+                .scaleExtent([0.1, 4])
+                .on('zoom', function (event) {
+                    // Apply zoom transform only to the main group
+                    mainGroup.attr('transform', event.transform);
+                });
+
+            // Apply zoom to SVG
+            d3.select(svg).call(zoom);
+
+            // Store zoom reference
+            currentZoom = zoom;
+
+            // Create links
+            const linkElements = linkGroup
+                .selectAll('line')
+                .data(links)
+                .enter().append('line')
+                .attr('stroke', '#999')
+                .attr('stroke-opacity', 0.6)
+                .attr('stroke-width', 2);
+
+            // Create nodes
+            const nodeElements = nodeGroup
+                .selectAll('circle')
+                .data(nodesArray)
+                .enter().append('circle')
+                .attr('r', d => d.type === 'subject' ? 8 : 6)
+                .attr('fill', d => d.type === 'subject' ? '#1f77b4' : '#ff7f0e')
+                .attr('stroke', '#fff')
+                .attr('stroke-width', 2)
+                .call(d3.drag()
+                    .on('start', dragstarted)
+                    .on('drag', dragged)
+                    .on('end', dragended));
+
+            // Create labels
+            const labelElements = labelGroup
+                .selectAll('text')
+                .data(nodesArray)
+                .enter().append('text')
+                .attr('font-size', '10px')
+                .attr('dx', 12)
+                .attr('dy', '0.35em')
+                .attr('fill', '#333')
+                .text(d => d.label.length > 30 ? d.label.substring(0, 30) + '...' : d.label);
+
+            // Store label elements reference
+            currentLabels = labelElements;
+
+            // Update positions on simulation tick
+            simulation.on('tick', () => {
+                linkElements
+                    .attr('x1', d => d.source.x)
+                    .attr('y1', d => d.source.y)
+                    .attr('x2', d => d.target.x)
+                    .attr('y2', d => d.target.y);
+
+                nodeElements
+                    .attr('cx', d => d.x)
+                    .attr('cy', d => d.y);
+
+                if (labelsVisible) {
+                    labelElements
+                        .attr('x', d => d.x)
+                        .attr('y', d => d.y);
+                }
+            });
+
+            // Drag functions
+            function dragstarted(event, d) {
+                if (!event.active) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+            }
+
+            function dragged(event, d) {
+                d.fx = event.x;
+                d.fy = event.y;
+            }
+
+            function dragended(event, d) {
+                if (!event.active) simulation.alphaTarget(0);
+                d.fx = null;
+                d.fy = null;
+            }
+
+            // Setup graph controls
+            setupGraphControls();
+
+            // Initialize button states
+            initializeButtonStates();
+
+            // Show the modal
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+
+            // Update modal title
+            const modalTitle = modalEl.querySelector('.modal-title');
+            if (modalTitle) {
+                modalTitle.textContent = 'SPARQL Query Results Visualization';
+            }
+        }
+
+        // Initialize button states when modal opens
+        function initializeButtonStates() {
+
+            // Set labels button to tag icon (since labels are visible)
+            const toggleLabelsBtn = document.getElementById('toggleLabelsBtn');
+            if (toggleLabelsBtn) {
+                const icon = toggleLabelsBtn.querySelector('i');
+                if (icon) {
+                    icon.className = 'fas fa-tag'; // Start with tag icon since labels are visible
+                }
+            }
+        }
+
+        // Setup graph control event listeners
+        function setupGraphControls() {
+            // Shuffle button
+            const shuffleBtn = document.getElementById('shuffleBtn');
+            if (shuffleBtn) {
+                shuffleBtn.addEventListener('click', () => {
+                    if (currentSimulation && currentNodes) {
+                        // Randomize node positions
+                        currentNodes.forEach(node => {
+                            node.x = Math.random() * 800 + 50;
+                            node.y = Math.random() * 500 + 50;
+                            node.fx = null;
+                            node.fy = null;
+                        });
+                        currentSimulation.alpha(1).restart();
+                    }
+                });
+            }
+
+            // Toggle labels button
+            const toggleLabelsBtn = document.getElementById('toggleLabelsBtn');
+            if (toggleLabelsBtn) {
+                toggleLabelsBtn.addEventListener('click', () => {
+                    labelsVisible = !labelsVisible;
+                    if (currentLabels) {
+                        currentLabels.style('opacity', labelsVisible ? 1 : 0);
+                    }
+                    // Update button icon
+                    const icon = toggleLabelsBtn.querySelector('i');
+                    if (icon) {
+                        icon.className = labelsVisible ? 'fas fa-tag' : 'fas fa-tag-slash';
+                    }
+                });
+            }
+
+
+            // Center graph button
+            const centerBtn = document.getElementById('centerBtn');
+            if (centerBtn) {
+                centerBtn.addEventListener('click', () => {
+                    if (currentSimulation && currentNodes) {
+                        const svg = document.getElementById('graphSvg');
+                        const width = svg.clientWidth || 900;
+                        const height = svg.clientHeight || 600;
+
+                        // Reset center force
+                        currentSimulation.force('center', d3.forceCenter(width / 2, height / 2));
+                        currentSimulation.alpha(0.3).restart();
+                    }
+                });
+            }
+
+            // Reset zoom button
+            const resetZoomBtn = document.getElementById('resetZoomBtn');
+            if (resetZoomBtn) {
+                resetZoomBtn.addEventListener('click', () => {
+                    if (currentZoom) {
+                        const svg = d3.select('#graphSvg');
+                        svg.transition().duration(750).call(
+                            currentZoom.transform,
+                            d3.zoomIdentity
+                        );
+                    }
+                });
+            }
+
+            // Fit to screen button
+            const fitToScreenBtn = document.getElementById('fitToScreenBtn');
+            if (fitToScreenBtn) {
+                fitToScreenBtn.addEventListener('click', () => {
+                    if (currentZoom && currentNodes && currentNodes.length > 0) {
+                        const svg = d3.select('#graphSvg');
+                        const svgElement = document.getElementById('graphSvg');
+
+                        // Calculate bounds of all nodes
+                        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                        currentNodes.forEach(node => {
+                            minX = Math.min(minX, node.x - 30);
+                            maxX = Math.max(maxX, node.x + 30);
+                            minY = Math.min(minY, node.y - 30);
+                            maxY = Math.max(maxY, node.y + 30);
+                        });
+
+                        const width = svgElement.clientWidth || 900;
+                        const height = svgElement.clientHeight || 600;
+                        const graphWidth = maxX - minX;
+                        const graphHeight = maxY - minY;
+
+                        // Calculate scale to fit graph in viewport
+                        const scaleX = width / graphWidth;
+                        const scaleY = height / graphHeight;
+                        const scale = Math.min(scaleX, scaleY) * 0.8; // 80% to add some padding
+
+                        // Calculate translation to center the graph
+                        const translateX = width / 2 - (minX + maxX) / 2 * scale;
+                        const translateY = height / 2 - (minY + maxY) / 2 * scale;
+
+                        // Apply the transform
+                        const transform = d3.zoomIdentity.translate(translateX, translateY).scale(scale);
+                        svg.transition().duration(750).call(
+                            currentZoom.transform,
+                            transform
+                        );
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>

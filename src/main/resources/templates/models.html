@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Training - Lemp Ontology App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .model-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .model-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-badge {
+            font-size: 0.85em;
+        }
+
+        .model-info {
+            background-color: #f8f9fa;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .training-section {
+            border-top: 2px solid #dee2e6;
+            padding-top: 1.5rem;
+            margin-top: 1.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/ontologies">
+                <i class="fas fa-globe me-2"></i>Lemp Ontology App
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/ontologies">Ontologies</a>
+                <a class="nav-link active" href="/models">Models</a>
+                <a class="nav-link" href="/about">About</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="display-5 mb-3">
+                    <i class="fas fa-brain me-2"></i>Model Training & Status
+                </h1>
+                <p class="lead text-muted">
+                    Monitor and fine-tune NER (Named Entity Recognition) and REL (Relation Extraction) models
+                    using your ontology repositories.
+                </p>
+            </div>
+        </div>
+
+        <!-- NER Model Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card model-card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-tags me-2"></i>NER Model (Named Entity Recognition)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Model Status -->
+                        <div class="model-info">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-primary mb-3">
+                                        <i class="fas fa-info-circle me-2"></i>Model Status
+                                    </h6>
+                                    <div class="mb-2">
+                                        <strong>Status:</strong>
+                                        <span th:if="${nerStatus.exists}" class="badge bg-success status-badge ms-2">
+                                            <i class="fas fa-check-circle me-1"></i>Available
+                                        </span>
+                                        <span th:unless="${nerStatus.exists}" class="badge bg-danger status-badge ms-2">
+                                            <i class="fas fa-times-circle me-1"></i>Not Found
+                                        </span>
+                                    </div>
+                                    <div class="mb-2" th:if="${nerStatus.path}">
+                                        <strong>Path:</strong>
+                                        <code class="ms-2" th:text="${nerStatus.path}">/path/to/model</code>
+                                    </div>
+                                    <div class="mb-2" th:if="${nerStatus.lastModified}">
+                                        <strong>Last Modified:</strong>
+                                        <span class="ms-2" th:text="${nerStatus.lastModified}">2024-01-01 12:00:00</span>
+                                    </div>
+                                    <div class="mb-2" th:if="${nerStatus.size}">
+                                        <strong>Size:</strong>
+                                        <span class="ms-2" th:text="${#numbers.formatDecimal(nerStatus.size / 1024.0 / 1024.0, 1, 2)} + ' MB'">0 MB</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-info mb-3">
+                                        <i class="fas fa-list me-2"></i>Model Information
+                                    </h6>
+                                    <div class="mb-2">
+                                        <strong>Type:</strong>
+                                        <span class="ms-2" th:text="${nerStatus.modelType}">BERT-based NER</span>
+                                    </div>
+                                    <div class="mb-2" th:if="${nerStatus.labels}">
+                                        <strong>Labels:</strong>
+                                        <div class="mt-1">
+                                            <span th:each="label : ${nerStatus.labels}" 
+                                                  class="badge bg-secondary me-1 mb-1" 
+                                                  th:text="${label}">O</span>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2" th:if="${nerStatus.baselineExists}">
+                                        <strong>Baseline Model:</strong>
+                                        <span class="badge bg-info status-badge ms-2">
+                                            <i class="fas fa-check me-1"></i>Available
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fine-tuning Section -->
+                        <div class="training-section">
+                            <h6 class="text-success mb-3">
+                                <i class="fas fa-cogs me-2"></i>Fine-tune Model
+                            </h6>
+                            <form id="nerFineTuneForm" class="row g-3">
+                                <div class="col-md-8">
+                                    <label for="nerRepository" class="form-label">Select Ontology Repository</label>
+                                    <select class="form-select" id="nerRepository" name="repository" required>
+                                        <option value="">Choose a repository...</option>
+                                        <option th:each="repo : ${repositories}" 
+                                                th:value="${repo}" 
+                                                th:text="${repo}">Repository</option>
+                                    </select>
+                                    <div class="form-text">
+                                        Select an ontology repository to use as training data for fine-tuning
+                                    </div>
+                                    <div th:if="${trainingDataStats != null and !trainingDataStats.isEmpty()}" class="mt-3">
+                                        <h6 class="text-info mb-2">
+                                            <i class="fas fa-database me-2"></i>Training Data Available
+                                        </h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-bordered">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Repository</th>
+                                                        <th>Triples</th>
+                                                        <th>Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr th:each="repo : ${repositories}" th:if="${trainingDataStats.get(repo) != null}">
+                                                        <td th:text="${repo}">Repository</td>
+                                                        <td th:text="${trainingDataStats.get(repo).tripleCount != null ? trainingDataStats.get(repo).tripleCount : 0}">0</td>
+                                                        <td>
+                                                            <span th:if="${trainingDataStats.get(repo).available}" class="badge bg-success">Available</span>
+                                                            <span th:unless="${trainingDataStats.get(repo).available}" class="badge bg-warning">No Data</span>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-success w-100" id="nerFineTuneBtn">
+                                        <i class="fas fa-play me-2"></i>Start Fine-tuning
+                                    </button>
+                                </div>
+                            </form>
+                            <div id="nerTrainingStatus" class="mt-3" style="display: none;">
+                                <div class="alert alert-info mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="spinner-border spinner-border-sm me-2" role="status">
+                                            <span class="visually-hidden">Training...</span>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="fw-bold status-step">Initializing...</div>
+                                            <div class="small text-muted status-output">Preparing training environment...</div>
+                                            <div class="small text-muted status-duration">Duration: <span class="duration">0s</span></div>
+                                            <div class="small text-muted status-training-data mt-1" style="display: none;">
+                                                <div class="mb-1">
+                                                    <i class="fas fa-file-code me-1"></i>Raw training data: 
+                                                    <a href="#" class="training-data-link text-decoration-none" target="_blank" title="Open file location">
+                                                        <code class="training-data-path"></code>
+                                                    </a>
+                                                    <button class="btn btn-sm btn-outline-secondary ms-2 copy-path-btn" title="Copy path to clipboard" style="padding: 0.1rem 0.3rem; font-size: 0.75rem;">
+                                                        <i class="fas fa-copy"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="tokenized-dataset-info" style="display: none;">
+                                                    <i class="fas fa-database me-1"></i>Tokenized dataset: 
+                                                    <a href="#" class="tokenized-dataset-link text-decoration-none" target="_blank" title="Open file location">
+                                                        <code class="tokenized-dataset-path"></code>
+                                                    </a>
+                                                    <button class="btn btn-sm btn-outline-secondary ms-2 copy-tokenized-path-btn" title="Copy path to clipboard" style="padding: 0.1rem 0.3rem; font-size: 0.75rem;">
+                                                        <i class="fas fa-copy"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <div class="d-flex align-items-center mb-2">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-folder-open me-2 text-success"></i>Training datasets
+                                    </h6>
+                                </div>
+                                <div th:if="${#lists.isEmpty(nerTrainingDatasets)}" class="text-muted small">
+                                    No training datasets stored yet. Run fine-tuning to generate datasets from ontology repositories.
+                                </div>
+                                <ul class="list-unstyled small mb-0" th:if="${!#lists.isEmpty(nerTrainingDatasets)}">
+                                    <li th:each="dataset : ${nerTrainingDatasets}" class="mb-2">
+                                        <div>
+                                            <i class="fas me-1"
+                                               th:classappend="${dataset.type == 'Tokenized dataset'} ? 'fa-database text-primary' : 'fa-file-code text-secondary'"></i>
+                                            <strong th:text="${dataset.description}">Dataset</strong>
+                                            <span class="text-muted ms-2" th:text="${dataset.lastModified}">2025-01-01</span>
+                                        </div>
+                                        <div>
+                                            <a th:href="${dataset.fileUrl}" target="_blank" class="text-decoration-none">
+                                                <code th:text="${dataset.path}">/path/to/dataset.json</code>
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- REL Model Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card model-card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-project-diagram me-2"></i>REL Model (Relation Extraction)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Model Status -->
+                        <div class="model-info">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-success mb-3">
+                                        <i class="fas fa-info-circle me-2"></i>Model Status
+                                    </h6>
+                                    <div class="mb-2">
+                                        <strong>Status:</strong>
+                                        <span th:if="${relStatus.exists}" class="badge bg-success status-badge ms-2">
+                                            <i class="fas fa-check-circle me-1"></i>Available
+                                        </span>
+                                        <span th:unless="${relStatus.exists}" class="badge bg-danger status-badge ms-2">
+                                            <i class="fas fa-times-circle me-1"></i>Not Found
+                                        </span>
+                                    </div>
+                                    <div class="mb-2" th:if="${relStatus.path}">
+                                        <strong>Path:</strong>
+                                        <code class="ms-2" th:text="${relStatus.path}">/path/to/model</code>
+                                    </div>
+                                    <div class="mb-2" th:if="${relStatus.lastModified}">
+                                        <strong>Last Modified:</strong>
+                                        <span class="ms-2" th:text="${relStatus.lastModified}">2024-01-01 12:00:00</span>
+                                    </div>
+                                    <div class="mb-2" th:if="${relStatus.size}">
+                                        <strong>Size:</strong>
+                                        <span class="ms-2" th:text="${#numbers.formatDecimal(relStatus.size / 1024.0 / 1024.0, 1, 2)} + ' MB'">0 MB</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-info mb-3">
+                                        <i class="fas fa-list me-2"></i>Model Information
+                                    </h6>
+                                    <div class="mb-2">
+                                        <strong>Type:</strong>
+                                        <span class="ms-2" th:text="${relStatus.modelType}">BERT-based REL</span>
+                                    </div>
+                                    <div class="mb-2" th:if="${relStatus.relations}">
+                                        <strong>Relations:</strong>
+                                        <div class="mt-1">
+                                            <span th:each="rel : ${relStatus.relations}" 
+                                                  class="badge bg-secondary me-1 mb-1" 
+                                                  th:text="${rel}">no_relation</span>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2" th:if="${relStatus.baselineExists}">
+                                        <strong>Baseline Model:</strong>
+                                        <span class="badge bg-info status-badge ms-2">
+                                            <i class="fas fa-check me-1"></i>Available
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fine-tuning Section -->
+                        <div class="training-section">
+                            <h6 class="text-success mb-3">
+                                <i class="fas fa-cogs me-2"></i>Fine-tune Model
+                            </h6>
+                            <form id="relFineTuneForm" class="row g-3">
+                                <div class="col-md-8">
+                                    <label for="relRepository" class="form-label">Select Ontology Repository</label>
+                                    <select class="form-select" id="relRepository" name="repository" required>
+                                        <option value="">Choose a repository...</option>
+                                        <option th:each="repo : ${repositories}" 
+                                                th:value="${repo}" 
+                                                th:text="${repo}">Repository</option>
+                                    </select>
+                                    <div class="form-text">
+                                        Select an ontology repository to use as training data for fine-tuning
+                                    </div>
+                                    <div th:if="${trainingDataStats != null and !trainingDataStats.isEmpty()}" class="mt-3">
+                                        <h6 class="text-info mb-2">
+                                            <i class="fas fa-database me-2"></i>Training Data Available
+                                        </h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-bordered">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Repository</th>
+                                                        <th>Triples</th>
+                                                        <th>Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr th:each="repo : ${repositories}" th:if="${trainingDataStats.get(repo) != null}">
+                                                        <td th:text="${repo}">Repository</td>
+                                                        <td th:text="${trainingDataStats.get(repo).tripleCount != null ? trainingDataStats.get(repo).tripleCount : 0}">0</td>
+                                                        <td>
+                                                            <span th:if="${trainingDataStats.get(repo).available}" class="badge bg-success">Available</span>
+                                                            <span th:unless="${trainingDataStats.get(repo).available}" class="badge bg-warning">No Data</span>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-success w-100" id="relFineTuneBtn">
+                                        <i class="fas fa-play me-2"></i>Start Fine-tuning
+                                    </button>
+                                </div>
+                            </form>
+                            <div id="relTrainingStatus" class="mt-3" style="display: none;">
+                                <div class="alert alert-info mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="spinner-border spinner-border-sm me-2" role="status">
+                                            <span class="visually-hidden">Training...</span>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="fw-bold status-step">Initializing...</div>
+                                            <div class="small text-muted status-output">Preparing training environment...</div>
+                                            <div class="small text-muted status-duration">Duration: <span class="duration">0s</span></div>
+                                            <div class="small text-muted status-training-data mt-1" style="display: none;">
+                                                <div class="mb-1">
+                                                    <i class="fas fa-file-code me-1"></i>Raw training data: 
+                                                    <a href="#" class="training-data-link text-decoration-none" target="_blank" title="Open file location">
+                                                        <code class="training-data-path"></code>
+                                                    </a>
+                                                    <button class="btn btn-sm btn-outline-secondary ms-2 copy-path-btn" title="Copy path to clipboard" style="padding: 0.1rem 0.3rem; font-size: 0.75rem;">
+                                                        <i class="fas fa-copy"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="tokenized-dataset-info" style="display: none;">
+                                                    <i class="fas fa-database me-1"></i>Tokenized dataset: 
+                                                    <a href="#" class="tokenized-dataset-link text-decoration-none" target="_blank" title="Open file location">
+                                                        <code class="tokenized-dataset-path"></code>
+                                                    </a>
+                                                    <button class="btn btn-sm btn-outline-secondary ms-2 copy-tokenized-path-btn" title="Copy path to clipboard" style="padding: 0.1rem 0.3rem; font-size: 0.75rem;">
+                                                        <i class="fas fa-copy"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <div class="d-flex align-items-center mb-2">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-folder-open me-2 text-success"></i>Training datasets
+                                    </h6>
+                                </div>
+                                <div th:if="${#lists.isEmpty(relTrainingDatasets)}" class="text-muted small">
+                                    No training datasets stored yet. Run fine-tuning to generate datasets from ontology repositories.
+                                </div>
+                                <ul class="list-unstyled small mb-0" th:if="${!#lists.isEmpty(relTrainingDatasets)}">
+                                    <li th:each="dataset : ${relTrainingDatasets}" class="mb-2">
+                                        <div>
+                                            <i class="fas me-1"
+                                               th:classappend="${dataset.type == 'Tokenized dataset'} ? 'fa-database text-primary' : 'fa-file-code text-secondary'"></i>
+                                            <strong th:text="${dataset.description}">Dataset</strong>
+                                            <span class="text-muted ms-2" th:text="${dataset.lastModified}">2025-01-01</span>
+                                        </div>
+                                        <div>
+                                            <a th:href="${dataset.fileUrl}" target="_blank" class="text-decoration-none">
+                                                <code th:text="${dataset.path}">/path/to/dataset.json</code>
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Information Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-question-circle me-2"></i>About Model Training
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <h6>What is Fine-tuning?</h6>
+                        <p>
+                            Fine-tuning allows you to improve the NER and REL models by training them on data
+                            extracted from your ontology repositories. This process adapts the pre-trained BERT
+                            models to better recognize entities and relations specific to your domain.
+                        </p>
+                        <h6>How it Works</h6>
+                        <ol>
+                            <li>Select an ontology repository containing your domain-specific data</li>
+                            <li>The system extracts training examples from the repository</li>
+                            <li>The models are fine-tuned using this data</li>
+                            <li>Updated models are saved and ready for use</li>
+                        </ol>
+                        <h6>Model Locations</h6>
+                        <ul>
+                            <li><strong>NER Model:</strong> <code th:text="${nerStatus.path ?: 'Not found'}">/path/to/ner</code></li>
+                            <li><strong>REL Model:</strong> <code th:text="${relStatus.path ?: 'Not found'}">/path/to/rel</code></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light mt-5 py-4">
+        <div class="container text-center">
+            <p class="mb-0">&copy; 2024 Lemp Ontology App. Built with Spring Boot and Thymeleaf.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const trainingIntervals = new Map();
+            
+            function updateTrainingStatus(statusDiv, status, submitBtnId) {
+                const stepDiv = statusDiv.querySelector('.status-step');
+                const outputDiv = statusDiv.querySelector('.status-output');
+                const durationDiv = statusDiv.querySelector('.duration');
+                const trainingDataDiv = statusDiv.querySelector('.status-training-data');
+                const trainingDataPath = statusDiv.querySelector('.training-data-path');
+                const alertDiv = statusDiv.querySelector('.alert');
+                const spinner = statusDiv.querySelector('.spinner-border');
+                const submitBtn = submitBtnId ? document.getElementById(submitBtnId) : null;
+
+                if (stepDiv) stepDiv.textContent = status.currentStep || 'Processing...';
+                // Only update outputDiv if not completed (to preserve completion message with dataset link)
+                if (outputDiv && !isCompleted) {
+                    outputDiv.textContent = status.pythonOutput || '';
+                }
+                
+                // Update duration - use status.duration if available, otherwise calculate from startTime
+                if (durationDiv) {
+                    if (status.duration) {
+                        durationDiv.textContent = status.duration;
+                    } else if (status.startTime) {
+                        // Calculate duration from start time
+                        // Handle both ISO string format and timestamp
+                        let start;
+                        if (typeof status.startTime === 'string') {
+                            start = new Date(status.startTime);
+                        } else if (Array.isArray(status.startTime)) {
+                            // Handle LocalDateTime array format [year, month, day, hour, minute, second, nano]
+                            const dt = status.startTime;
+                            start = new Date(dt[0], dt[1] - 1, dt[2], dt[3] || 0, dt[4] || 0, dt[5] || 0);
+                        } else {
+                            start = new Date(status.startTime);
+                        }
+                        const now = new Date();
+                        const seconds = Math.floor((now - start) / 1000);
+                        durationDiv.textContent = seconds + 's';
+                    } else {
+                        durationDiv.textContent = '0s';
+                    }
+                }
+                
+                // Update training data file paths
+                if (trainingDataDiv && trainingDataPath) {
+                    let hasAnyData = false;
+                    
+                    // Update raw training data path
+                    if (status.trainingDataFile) {
+                        const path = status.trainingDataFile;
+                        trainingDataPath.textContent = path;
+                        hasAnyData = true;
+                        
+                        // Make the link clickable - use file:// protocol for local files
+                        const link = trainingDataDiv.querySelector('.training-data-link');
+                        if (link) {
+                            // Convert Windows path to file:// URL if needed
+                            let fileUrl = path;
+                            if (path.startsWith('/')) {
+                                // Unix path
+                                fileUrl = 'file://' + path;
+                            } else if (path.match(/^[A-Za-z]:/)) {
+                                // Windows path
+                                fileUrl = 'file:///' + path.replace(/\\/g, '/');
+                            } else {
+                                fileUrl = 'file://' + path;
+                            }
+                            link.href = fileUrl;
+                        }
+                        
+                        // Add copy button functionality for raw training data
+                        const copyBtn = trainingDataDiv.querySelector('.copy-path-btn');
+                        if (copyBtn) {
+                            setupCopyButton(copyBtn, path);
+                        }
+                    }
+                    
+                    // Update tokenized dataset path
+                    const tokenizedDatasetInfo = trainingDataDiv.querySelector('.tokenized-dataset-info');
+                    const tokenizedDatasetPath = trainingDataDiv.querySelector('.tokenized-dataset-path');
+                    if (status.tokenizedDatasetFile && tokenizedDatasetInfo && tokenizedDatasetPath) {
+                        const path = status.tokenizedDatasetFile;
+                        tokenizedDatasetPath.textContent = path;
+                        hasAnyData = true;
+                        
+                        // Make the link clickable
+                        const link = tokenizedDatasetInfo.querySelector('.tokenized-dataset-link');
+                        if (link) {
+                            let fileUrl = path;
+                            if (path.startsWith('/')) {
+                                fileUrl = 'file://' + path;
+                            } else if (path.match(/^[A-Za-z]:/)) {
+                                fileUrl = 'file:///' + path.replace(/\\/g, '/');
+                            } else {
+                                fileUrl = 'file://' + path;
+                            }
+                            link.href = fileUrl;
+                        }
+                        
+                        // Add copy button functionality for tokenized dataset
+                        const copyTokenizedBtn = tokenizedDatasetInfo.querySelector('.copy-tokenized-path-btn');
+                        if (copyTokenizedBtn) {
+                            setupCopyButton(copyTokenizedBtn, path);
+                        }
+                        
+                        tokenizedDatasetInfo.style.display = 'block';
+                    } else if (tokenizedDatasetInfo) {
+                        tokenizedDatasetInfo.style.display = 'none';
+                    }
+                    
+                    if (hasAnyData) {
+                        trainingDataDiv.style.display = 'block';
+                    } else {
+                        trainingDataDiv.style.display = 'none';
+                    }
+                }
+                
+                // Helper function to setup copy button
+                function setupCopyButton(btn, path) {
+                    btn.onclick = function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        navigator.clipboard.writeText(path).then(function() {
+                            // Show feedback
+                            const originalHTML = btn.innerHTML;
+                            btn.innerHTML = '<i class="fas fa-check"></i>';
+                            btn.classList.remove('btn-outline-secondary');
+                            btn.classList.add('btn-success');
+                            setTimeout(function() {
+                                btn.innerHTML = originalHTML;
+                                btn.classList.remove('btn-success');
+                                btn.classList.add('btn-outline-secondary');
+                            }, 2000);
+                        }).catch(function(err) {
+                            console.error('Failed to copy path:', err);
+                            // Fallback: select text
+                            const textArea = document.createElement('textarea');
+                            textArea.value = path;
+                            textArea.style.position = 'fixed';
+                            textArea.style.opacity = '0';
+                            document.body.appendChild(textArea);
+                            textArea.select();
+                            try {
+                                document.execCommand('copy');
+                                const originalHTML = btn.innerHTML;
+                                btn.innerHTML = '<i class="fas fa-check"></i>';
+                                btn.classList.remove('btn-outline-secondary');
+                                btn.classList.add('btn-success');
+                                setTimeout(function() {
+                                    btn.innerHTML = originalHTML;
+                                    btn.classList.remove('btn-success');
+                                    btn.classList.add('btn-outline-secondary');
+                                }, 2000);
+                            } catch (err) {
+                                console.error('Fallback copy failed:', err);
+                            }
+                            document.body.removeChild(textArea);
+                        });
+                    };
+                }
+
+                const statusValue = (status.status || '').toString().toLowerCase();
+                const isCompleted = statusValue === 'completed';
+                const isError = statusValue === 'error';
+                const isProcessing = statusValue === 'processing' && !isCompleted && !isError;
+
+                if (isCompleted) {
+                    alertDiv.className = 'alert alert-success mb-2';
+                    if (spinner) spinner.style.display = 'none';
+                    if (submitBtn) submitBtn.disabled = false;
+                    
+                    // Add training dataset file path under completion message if available
+                    if (status.tokenizedDatasetFile && outputDiv) {
+                        const path = status.tokenizedDatasetFile;
+                        const completionText = status.currentStep || 'Processing completed successfully';
+                        
+                        // Only add if not already present
+                        if (!outputDiv.querySelector('.completed-dataset-link')) {
+                            const datasetLink = `<br><small class="mt-2 d-block"><i class="fas fa-database me-1"></i>Training dataset: <a href="#" class="completed-dataset-link text-decoration-none" target="_blank" title="Open file location"><code>${path}</code></a> <button class="btn btn-sm btn-outline-secondary ms-2 copy-completed-dataset-btn" title="Copy path to clipboard" style="padding: 0.1rem 0.3rem; font-size: 0.75rem;"><i class="fas fa-copy"></i></button></small>`;
+                            
+                            // Preserve existing content and append dataset link
+                            const existingContent = outputDiv.textContent || completionText;
+                            outputDiv.innerHTML = existingContent + datasetLink;
+                            
+                            // Setup clickable link
+                            const link = outputDiv.querySelector('.completed-dataset-link');
+                            if (link) {
+                                let fileUrl = path;
+                                if (path.startsWith('/')) {
+                                    fileUrl = 'file://' + path;
+                                } else if (path.match(/^[A-Za-z]:/)) {
+                                    fileUrl = 'file:///' + path.replace(/\\/g, '/');
+                                } else {
+                                    fileUrl = 'file://' + path;
+                                }
+                                link.href = fileUrl;
+                            }
+                            
+                            // Setup copy button
+                            const copyBtn = outputDiv.querySelector('.copy-completed-dataset-btn');
+                            if (copyBtn) {
+                                setupCopyButton(copyBtn, path);
+                            }
+                        }
+                    } else if (outputDiv && isCompleted && !outputDiv.querySelector('.completed-dataset-link')) {
+                        // If completed but no dataset file, just show the completion message
+                        outputDiv.textContent = status.currentStep || 'Processing completed successfully';
+                    }
+                } else if (isError) {
+                    alertDiv.className = 'alert alert-danger mb-2';
+                    if (spinner) spinner.style.display = 'none';
+                    if (outputDiv) outputDiv.textContent = status.errorMessage || status.pythonOutput || 'Training failed';
+                    if (submitBtn) submitBtn.disabled = false;
+                } else if (isProcessing) {
+                    alertDiv.className = 'alert alert-info mb-2';
+                    if (spinner) spinner.style.display = 'block';
+                }
+            }
+
+            function pollTrainingStatus(trainingId, statusDivId, submitBtnId) {
+                const statusDiv = document.getElementById(statusDivId);
+                if (!statusDiv) return;
+
+                const interval = setInterval(() => {
+                    fetch(`/models/training-status/${trainingId}`)
+                        .then(response => response.json())
+                        .then(status => {
+                            updateTrainingStatus(statusDiv, status, submitBtnId);
+
+                            const statusValue = (status.status || '').toString().toLowerCase();
+                            if (statusValue === 'completed' || statusValue === 'error') {
+                                clearInterval(interval);
+                                trainingIntervals.delete(trainingId);
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error polling training status:', error);
+                            clearInterval(interval);
+                            trainingIntervals.delete(trainingId);
+                            const submitBtn = submitBtnId ? document.getElementById(submitBtnId) : null;
+                            if (submitBtn) submitBtn.disabled = false;
+                        });
+                }, 1000); // Poll every second
+
+                trainingIntervals.set(trainingId, interval);
+            }
+
+            function startTraining(modelType, repository, statusDivId, submitBtnId) {
+                const statusDiv = document.getElementById(statusDivId);
+                const submitBtn = document.getElementById(submitBtnId);
+
+                statusDiv.style.display = 'block';
+                submitBtn.disabled = true;
+
+                fetch(`/models/fine-tune/${modelType}?repository=` + encodeURIComponent(repository), {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.trainingId) {
+                        pollTrainingStatus(data.trainingId, statusDivId, submitBtnId);
+                    } else {
+                        const alertDiv = statusDiv.querySelector('.alert');
+                        alertDiv.className = 'alert alert-danger mb-2';
+                        const stepDiv = statusDiv.querySelector('.status-step');
+                        if (stepDiv) stepDiv.textContent = data.error || 'Failed to start training';
+                        submitBtn.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error starting training:', error);
+                    const alertDiv = statusDiv.querySelector('.alert');
+                    alertDiv.className = 'alert alert-danger mb-2';
+                    const stepDiv = statusDiv.querySelector('.status-step');
+                    if (stepDiv) stepDiv.textContent = 'Error: ' + error.message;
+                    submitBtn.disabled = false;
+                });
+            }
+
+            // NER Fine-tuning form
+            const nerForm = document.getElementById('nerFineTuneForm');
+            if (nerForm) {
+                nerForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const repository = document.getElementById('nerRepository').value;
+                    if (!repository) {
+                        alert('Please select a repository');
+                        return;
+                    }
+                    startTraining('ner', repository, 'nerTrainingStatus', 'nerFineTuneBtn');
+                });
+            }
+
+            // REL Fine-tuning form
+            const relForm = document.getElementById('relFineTuneForm');
+            if (relForm) {
+                relForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const repository = document.getElementById('relRepository').value;
+                    if (!repository) {
+                        alert('Please select a repository');
+                        return;
+                    }
+                    startTraining('rel', repository, 'relTrainingStatus', 'relFineTuneBtn');
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>
+

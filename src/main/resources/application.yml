@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: simple-webapp
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+  web:
+    resources:
+      static-locations: classpath:/static/
+
+server:
+  port: 8080
+
+logging:
+  level:
+    am.sci.ipia.lemp.ontapp: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.boot: INFO
+    org.springframework.security: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+allegrograph:
+  host: localhost
+  port: 10035
+  username: test
+  password: xyzzy
+  catalog: null
+#  repository: lemp2
+  repository: lemp-unl

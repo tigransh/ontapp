@@ -1,0 +1,45 @@
+@prefix unl:   <http://ipia.sci.am/unl#> .
+@prefix chess: <http://ipia.sci.am/lemp/chess#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+<http://ipia.sci.am/lemp/chess_unl>
+    a owl:Ontology ;
+    rdfs:label "Chess UNL Extension Ontology" ;
+    owl:imports <http://ipia.sci.am/unl> ;
+    owl:imports <http://ipia.sci.am/lemp/chess> .
+
+# Map existing chess properties if applicable, or define new ones
+
+chess:agent a owl:ObjectProperty ;
+    rdfs:label "agent" ;
+    rdfs:subPropertyOf unl:agt .
+
+chess:captured a owl:ObjectProperty ;
+    rdfs:label "captured" ;
+    rdfs:subPropertyOf unl:obj .
+
+chess:atSquare a owl:ObjectProperty ;
+    rdfs:label "at square" ;
+    rdfs:subPropertyOf unl:plt .
+
+chess:fromSquare a owl:ObjectProperty ;
+    rdfs:label "from square" ;
+    rdfs:subPropertyOf unl:src .
+
+chess:toSquare a owl:ObjectProperty ;
+    rdfs:label "to square" ;
+    rdfs:subPropertyOf unl:dst .
+
+chess:inMatch a owl:ObjectProperty ;
+    rdfs:label "in match" ;
+    rdfs:subPropertyOf unl:plt .
+
+chess:nextMove a owl:ObjectProperty ;
+    rdfs:label "next move" ;
+    rdfs:subPropertyOf unl:seq .
+
+chess:instrument a owl:ObjectProperty ;
+    rdfs:label "instrument" ;
+    rdfs:subPropertyOf unl:ins .

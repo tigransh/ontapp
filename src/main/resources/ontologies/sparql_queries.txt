@@ -1,0 +1,245 @@
+################################################
+####### Queries for the ontology ###########
+################################################
+
+#########################
+### Delete everything in repo
+#########################
+DELETE WHERE { 
+  ?s ?p ?o .
+}
+
+#########################
+### Delete everything in a graph
+#########################
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+CLEAR GRAPH chess:board2
+
+
+#########################
+### List everything in a repo
+#########################
+
+PREFIX franzOption_defaultDatasetBehavior: <franz:rdf>
+
+# View quads
+SELECT ?s ?p ?o ?g {
+  # default graph
+  { ?s ?p ?o . }
+  UNION
+  # named graphs
+  { GRAPH ?g { ?s ?p ?o . }  }
+}
+
+
+
+
+
+
+
+
+#########################
+### Retrieve all possible move types
+#########################
+
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT ?moveType
+WHERE {
+  ?moveType rdfs:subClassOf chess:MoveType .
+}
+
+#########################
+### Retrieve all possible capture types
+#########################
+
+
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT ?moveType
+WHERE {
+  ?moveType rdfs:subClassOf chess:CaptureType .
+}
+
+
+#########################
+### Retrieve all piece types
+#########################
+
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT ?moveType
+WHERE {
+  ?moveType rdfs:subClassOf chess:Piece .
+}
+
+
+#########################
+### Retrieve all piece types with their moves
+#########################
+
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT ?pieceType ?moveType
+WHERE {
+  ?pieceType rdfs:subClassOf chess:Piece .
+  ?pieceType chess:moves ?moveType .
+}
+ORDER BY ?pieceType
+
+
+#########################
+### Retrieve all piece types with their captures
+#########################
+
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT ?pieceType ?captureType
+WHERE {
+  ?pieceType rdfs:subClassOf chess:Piece .
+  ?pieceType chess:captures ?captureType .
+}
+ORDER BY ?pieceType
+
+
+
+################################################
+####### Queries for concrete boards ###########
+################################################
+
+
+
+###########################
+### Retrieve all pieces
+###########################
+
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT ?piece ?type ?color ?column ?row
+WHERE {
+  GRAPH chess:board1 {
+    ?piece a ?type ;
+            chess:color ?color ;
+            chess:column ?column ;
+            chess:row ?row .
+  }
+}
+ORDER BY ?row ?column
+
+###########################
+### Find all knights
+###########################
+
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT ?knight ?color ?column ?row
+WHERE {
+  GRAPH chess:board1 {
+    ?knight a chess:Knight ;
+            chess:color ?color ;
+            chess:column ?column ;
+            chess:row ?row .
+  }
+}
+ORDER BY ?color ?column
+
+###########################
+### Find all white pieces
+###########################
+
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT ?piece ?type ?column ?row
+WHERE {
+  GRAPH chess:board1 {
+    ?piece a ?type ;
+            chess:color "1" ;
+            chess:column ?column ;
+            chess:row ?row .
+  }
+}
+ORDER BY ?type
+
+
+###########################
+### Check tester, list of pieces attacking a King
+###########################
+
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+SELECT DISTINCT ?attacker ?attackerType ?attackerColor ?attackerRow ?attackerColumn ?kingColor ?kingRow ?kingColumn
+WHERE {
+   GRAPH chess:board2 {
+  # Retrieve the Kings and their positions
+  ?targetKing rdf:type chess:King .
+  ?targetKing chess:row ?kingRow .
+  ?targetKing chess:column ?kingColumn .
+  ?targetKing chess:color ?kingColor .
+
+  # Retrieve all potential attackers
+  ?attacker rdf:type ?attackerType .
+  ?attacker chess:row ?attackerRow .
+  ?attacker chess:column ?attackerColumn .
+  ?attacker chess:color ?attackerColor .
+
+  # Ensure attackers are opposite color to the king
+  FILTER (?attackerColor != ?kingColor)
+
+  # Define attack conditions based on piece type   
+  FILTER (
+    (?attackerType = chess:Rook && (?attackerRow = ?kingRow || ?attackerColumn = ?kingColumn)) || # Rook attacks along row or column
+    (?attackerType = chess:Bishop && (ABS(?attackerRow - ?kingRow) = ABS(?attackerColumn - ?kingColumn))) || # Bishop attacks diagonally
+    (?attackerType = chess:Queen && (?attackerRow = ?kingRow || ?attackerColumn = ?kingColumn || ABS(?attackerRow - ?kingRow) = ABS(?attackerColumn - ?kingColumn))) || # Queen attacks like Rook or Bishop
+    (?attackerType = chess:Knight && ((ABS(?attackerRow - ?kingRow) = 2 && ABS(?attackerColumn - ?kingColumn) = 1) || (ABS(?attackerRow - ?kingRow) = 1 && ABS(?attackerColumn - ?kingColumn) = 2))) || # Knight L-shape move
+    (?attackerType = chess:Pawn && (
+        (?kingColor = 1 && ?attackerColor = 2 && ?attackerRow = ?kingRow - 1 && ABS(?attackerColumn - ?kingColumn) = 1) ||  # Black pawn attacks diagonally downward
+        (?kingColor = 2 && ?attackerColor = 1 && ?attackerRow = ?kingRow + 1 && ABS(?attackerColumn - ?kingColumn) = 1)    # White pawn attacks diagonally upward
+    ))
+  )
+     }
+}
+
+###########################
+### Add a new piece in a graph
+###########################
+
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+INSERT DATA {
+  GRAPH chess:board2 {
+    chess:BlackBishop1 rdf:type chess:Bishop .
+    chess:BlackBishop1 chess:row 3 .
+    chess:BlackBishop1 chess:column 5 .
+    chess:BlackBishop1 chess:color 2 .
+  }
+}
+
+###########################
+### Remove triples from a graph
+###########################
+
+
+PREFIX chess: <http://ipia.sci.am/lemp/chess#>
+
+DELETE DATA {
+  GRAPH <http://ipia.sci.am/lemp/chess/board1> {
+    chess:WhiteRook1 chess:row 1 .
+    chess:WhiteRook1 chess:column 1 .
+    chess:WhiteRook1 chess:color 1 .
+  }
+}
+
+
+

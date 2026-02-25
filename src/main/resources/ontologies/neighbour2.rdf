@@ -1,0 +1,559 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF
+   xmlns:dcterms="http://purl.org/dc/terms/"
+   xmlns:neigh="http://ipia.sci.am/lemp/neighbour#"
+   xmlns:owl="http://www.w3.org/2002/07/owl#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#sameDiagonalAs">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>same diagonal as</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Squares on the same diagonal.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#queenAttacksSquare">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>queen attacks square</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksSquare"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Queen"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Attack/control neighbourhood for Queen.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#PositionNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>PositionNeighborhoodType</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+    <rdfs:comment>Neighbourhood in the game tree: reachable positions in one ply.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#NeighborhoodType">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>NeighborhoodType</rdfs:label>
+    <rdfs:comment>A named rule for defining neighbourhood (e.g., king-adjacent, rook-line-of-sight).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#resultRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>ResultRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#resu"/>
+    <rdfs:comment>Abstract 'result/so that' relation (rooted in unl:resu).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#RookRayNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Rook-ray neighborhood</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#SpatialNeighborhood"/>
+    <rdfs:comment>Squares reachable along unobstructed ranks/files.</rdfs:comment>
+    <neigh:correspondsToMoveType rdf:resource="http://ipia.sci.am/lemp/chess#LongHorizontalMove"/>
+    <neigh:correspondsToMoveType rdf:resource="http://ipia.sci.am/lemp/chess#LongVerticalMove"/>
+    <neigh:correspondsToCaptureType rdf:resource="http://ipia.sci.am/lemp/chess#LandingSquareCapture"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#bishopRayTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>bishop ray to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#lineOfSightNeighborOf"/>
+    <rdfs:comment>Unobstructed diagonal ray.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#knightCanMoveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>knight can move to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canMoveTo"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Knight"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal move neighbourhood for Knight.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#rookCanCaptureOn">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>rook can capture on</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canCaptureOn"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Rook"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal capture neighbourhood for Rook.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#timeRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>TimeRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#tim"/>
+    <rdfs:comment>Abstract 'time' relation (rooted in unl:tim).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#knightCanCaptureOn">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>knight can capture on</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canCaptureOn"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Knight"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal capture neighbourhood for Knight.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#agentRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>AgentRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#agt"/>
+    <rdfs:comment>Abstract 'agent/actor' relation (rooted in unl:agt).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#member">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>member entity</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Neighborhood"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Entity"/>
+    <rdfs:comment>An entity included in a neighborhood set.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Ontology"/>
+    <owl:imports rdf:resource="http://ipia.sci.am/unl#"/>
+    <owl:imports rdf:resource="http://ipia.sci.am/lemp/chess#"/>
+    <rdfs:label>Neighbourhood Ontology (UNL-extended)</rdfs:label>
+    <dcterms:description>Defines chess neighbourhood relations as a hierarchy of object properties rooted in UNL relations.</dcterms:description>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#reachableInOnePly">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>reachable in one ply</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#reachablePosition"/>
+    <rdfs:comment>Positions reachable by exactly one legal move.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#structuralNeighborOf">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>structural neighbor of</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Piece"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Piece"/>
+    <rdfs:comment>Neighbourhood defined by piece structure (e.g., connected pawns).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#reachablePosition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>reachable position</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Position"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Position"/>
+    <rdfs:comment>Game-tree neighbourhood: a position reachable from another.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>spatial neighbor of</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#placeRelation"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#neighborOf"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Squares related by board geometry (ignoring piece legality).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#rookAttacksSquare">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>rook attacks square</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksSquare"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Rook"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Attack/control neighbourhood for Rook.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#destinationRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>DestinationRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#dst"/>
+    <rdfs:comment>Abstract 'destination/to' relation (rooted in unl:dst).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#KnightJumpNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Knight-jump neighborhood</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#SpatialNeighborhood"/>
+    <rdfs:comment>Squares a knight can reach in one jump.</rdfs:comment>
+    <neigh:correspondsToMoveType rdf:resource="http://ipia.sci.am/lemp/chess#LShapedMove"/>
+    <neigh:correspondsToCaptureType rdf:resource="http://ipia.sci.am/lemp/chess#LandingSquareCapture"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#kingAttacksSquare">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>king attacks square</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksSquare"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#King"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Attack/control neighbourhood for King.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#queenCanMoveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>queen can move to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canMoveTo"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Queen"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal move neighbourhood for Queen.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#kingCanCaptureOn">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>king can capture on</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canCaptureOn"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#King"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal capture neighbourhood for King.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#BishopRayNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Bishop-ray neighborhood</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#SpatialNeighborhood"/>
+    <rdfs:comment>Squares reachable along unobstructed diagonals.</rdfs:comment>
+    <neigh:correspondsToCaptureType rdf:resource="http://ipia.sci.am/lemp/chess#DiagonalCapture"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#pawnCanMoveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>pawn can move to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canMoveTo"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Pawn"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal move neighbourhood for Pawn.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#neighborOf">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>neighbor of</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Entity"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Entity"/>
+    <rdfs:comment>Generic neighbourhood adjacency: two entities are related under some one-step rule.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#correspondsToMoveType">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>corresponds to move type</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    <rdfs:comment>Maps a neighborhood type to a chess:MoveType.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#correspondsToCaptureType">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>corresponds to capture type</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/chess#CaptureType"/>
+    <rdfs:comment>Maps a neighborhood type to a chess:CaptureType.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#Square">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Square</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#Entity"/>
+    <rdfs:comment>A single square on the chessboard.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#hasNeighborhoodType">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>has neighborhood type</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Neighborhood"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+    <rdfs:comment>Annotates a Neighborhood node with the rule used to generate it.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#PawnAttackNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Pawn-attack neighborhood</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#ActionNeighborhood"/>
+    <rdfs:comment>Diagonal capture/attack squares for pawns.</rdfs:comment>
+    <neigh:correspondsToCaptureType rdf:resource="http://ipia.sci.am/lemp/chess#DiagonalCapture"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#pawnAttacksSquare">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>pawn attacks square</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksSquare"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Pawn"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Attack/control neighbourhood for Pawn.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#rookCanMoveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>rook can move to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canMoveTo"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Rook"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal move neighbourhood for Rook.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#kingAdjacentTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>king-adjacent to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>8-neighborhood around a square (one king step).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#attacksSquare">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>attacks square</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#agentRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Piece"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Squares controlled by a piece.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#QueenRayNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Queen-ray neighborhood</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#SpatialNeighborhood"/>
+    <rdfs:comment>Squares reachable along unobstructed rays (rook or bishop).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#pawnCanCaptureOn">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>pawn can capture on</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canCaptureOn"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Pawn"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal capture neighbourhood for Pawn.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#causeRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>CauseRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#caus"/>
+    <rdfs:comment>Abstract 'cause/because' relation (rooted in unl:caus).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#PawnMoveNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Pawn-move neighborhood</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#ActionNeighborhood"/>
+    <rdfs:comment>Forward move squares (including double-step when allowed).</rdfs:comment>
+    <neigh:correspondsToMoveType rdf:resource="http://ipia.sci.am/lemp/chess#SingleVerticalMove"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#canCaptureOn">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>can capture on</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#destinationRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Piece"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal capture neighborhood: squares where a capture is allowed by capture rule.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#sequenceRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>SequenceRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#seq"/>
+    <rdfs:comment>Abstract 'sequence/association' relation (rooted in unl:seq).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#sameRankAs">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>same rank as</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Squares on the same rank (row).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#KingStepNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>King-step neighborhood</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#SpatialNeighborhood"/>
+    <rdfs:comment>8 surrounding squares (king adjacency).</rdfs:comment>
+    <neigh:correspondsToCaptureType rdf:resource="http://ipia.sci.am/lemp/chess#AdjacentCapture"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#defendsSquare">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>defends square</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksSquare"/>
+    <rdfs:comment>Squares controlled that are occupied by allied piece (specialization of attacksSquare).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#Position">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Position</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#Entity"/>
+    <rdfs:comment>A board position (a full chess state).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#bishopAttacksSquare">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>bishop attacks square</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksSquare"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Bishop"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Attack/control neighbourhood for Bishop.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#hasNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>has neighborhood</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Entity"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Neighborhood"/>
+    <rdfs:comment>Links a focus entity to a Neighborhood container node.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#kingCanMoveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>king can move to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canMoveTo"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#King"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal move neighbourhood for King.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#canMoveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>can move to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#destinationRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Piece"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal movement neighborhood: squares reachable by movement rule.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#bishopCanCaptureOn">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>bishop can capture on</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canCaptureOn"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Bishop"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal capture neighbourhood for Bishop.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#sourceRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>SourceRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#src"/>
+    <rdfs:comment>Abstract 'source/from' relation (rooted in unl:src).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#purposeRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>PurposeRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#pur"/>
+    <rdfs:comment>Abstract 'purpose/for' relation (rooted in unl:pur).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#Entity">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Entity</rdfs:label>
+    <rdfs:comment>Anything that can participate in neighbourhood relations.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#sameFileAs">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>same file as</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Squares on the same file (column).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#knightJumpTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>knight-jump to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Squares at knight-move distance (L-shape).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#rookRayTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>rook ray to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#lineOfSightNeighborOf"/>
+    <rdfs:comment>Unobstructed orthogonal ray (rank/file).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#objectRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>ObjectRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#obj"/>
+    <rdfs:comment>Abstract 'object/patient' relation (rooted in unl:obj).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#Piece">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Piece</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdfs:comment>A chess piece (extends chess:Piece).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#connectedPawnTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>connected pawn to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#structuralNeighborOf"/>
+    <rdfs:comment>Pawns on adjacent files supporting each other (pawn chain / connected pawns).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#ActionNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>ActionNeighborhoodType</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+    <rdfs:comment>Neighbourhood defined by actions like move/capture/attack/defend.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#SpatialNeighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>SpatialNeighborhoodType</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+    <rdfs:comment>Neighbourhood defined by board geometry (adjacent, same file, diagonal, etc.).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#bishopCanMoveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>bishop can move to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canMoveTo"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Bishop"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal move neighbourhood for Bishop.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#lineOfSightNeighborOf">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>line-of-sight neighbor of</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#placeRelation"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Squares connected by an unobstructed ray (rook/bishop/queen-like).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#measureRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>MeasureRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#mea"/>
+    <rdfs:comment>Abstract 'measure/degree' relation (rooted in unl:mea).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#queenRayTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>queen ray to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#lineOfSightNeighborOf"/>
+    <rdfs:comment>Unobstructed ray: rook or bishop direction.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#queenCanCaptureOn">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>queen can capture on</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canCaptureOn"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Queen"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Pseudo-legal capture neighbourhood for Queen.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#legalMoveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>legal move to</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#canMoveTo"/>
+    <rdfs:comment>Legal movement neighborhood: squares reachable without violating chess rules (including check).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#focus">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>focus entity</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#sequenceRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Neighborhood"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Entity"/>
+    <rdfs:comment>The entity for which the neighborhood is defined.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#mannerRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>MannerRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#man"/>
+    <rdfs:comment>Abstract 'manner/how' relation (rooted in unl:man).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#attacksPiece">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>attacks piece</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#neighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#agentRelation"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#objectRelation"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/neighbour#Piece"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Piece"/>
+    <rdfs:comment>Attacker piece is a neighbour of target piece via attack relation.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#knightAttacksSquare">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>knight attacks square</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksSquare"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Knight"/>
+    <rdfs:range rdf:resource="http://ipia.sci.am/lemp/neighbour#Square"/>
+    <rdfs:comment>Attack/control neighbourhood for Knight.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#Neighborhood">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Neighborhood</rdfs:label>
+    <rdfs:comment>A set of entities considered directly related to a focus entity under some rule.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#beneficiaryRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>BeneficiaryRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#ben"/>
+    <rdfs:comment>Abstract 'beneficiary/for whom' relation (rooted in unl:ben).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#defendsPiece">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>defends piece</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksPiece"/>
+    <rdfs:comment>Defender piece is a neighbour of allied target via defense relation.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#placeRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>PlaceRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#plt"/>
+    <rdfs:comment>Abstract 'place/spatial' relation (rooted in unl:plt).</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/neighbour#instrumentRelation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>InstrumentRelation</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#ins"/>
+    <rdfs:comment>Abstract 'instrument/means' relation (rooted in unl:ins).</rdfs:comment>
+  </rdf:Description>
+</rdf:RDF>

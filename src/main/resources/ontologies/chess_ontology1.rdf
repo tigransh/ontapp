@@ -1,0 +1,120 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+         xmlns:chess="http://ipia.sci.am/lemp/chess#">
+
+    <!-- Ontology Definition -->
+    <owl:Ontology rdf:about="http://ipia.sci.am/lemp/chess"/>
+
+    <!-- Chess Pieces -->
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#Piece"/>
+    
+    <!-- Attributes for Piece Class -->
+    <owl:DatatypeProperty rdf:about="http://ipia.sci.am/lemp/chess#color">
+        <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <rdfs:range rdf:resource="http://www.w4.org/2001/XMLSchema#integer"/>
+    </owl:DatatypeProperty>
+
+    <owl:DatatypeProperty rdf:about="http://ipia.sci.am/lemp/chess#row">
+        <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+    </owl:DatatypeProperty>
+
+    <owl:DatatypeProperty rdf:about="http://ipia.sci.am/lemp/chess#column">
+        <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+    </owl:DatatypeProperty>
+
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#MoveType"/>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#CaptureType"/>
+
+    <!-- Movement Types -->
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#SingleVerticalMove">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    </owl:Class>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#SingleHorizontalMove">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    </owl:Class>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#SingleDiagonalMove">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    </owl:Class>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#LongVerticalMove">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    </owl:Class>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#LongHorizontalMove">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    </owl:Class>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#LongDiagonalMove">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    </owl:Class>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#LShapedMove">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    </owl:Class>
+
+    <!-- Capture Types -->
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#DiagonalCapture">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#CaptureType"/>
+    </owl:Class>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#LandingSquareCapture">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#CaptureType"/>
+    </owl:Class>
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#AdjacentCapture">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#CaptureType"/>
+    </owl:Class>
+
+    <!-- Properties for Movement & Capture -->
+
+    <!-- Assign Movement & Capture Types to Pieces -->
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#Pawn">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#SingleVerticalMove"/>
+        <chess:captures rdf:resource="http://ipia.sci.am/lemp/chess#DiagonalCapture"/>
+    </owl:Class>
+    
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#Rook">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#LongVerticalMove"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#LongHorizontalMove"/>
+        <chess:captures rdf:resource="http://ipia.sci.am/lemp/chess#LandingSquareCapture"/>
+    </owl:Class>
+    
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#Knight">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#LShapedMove"/>
+        <chess:captures rdf:resource="http://ipia.sci.am/lemp/chess#LandingSquareCapture"/>
+    </owl:Class>
+    
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#Bishop">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#LongDiagonalMove"/>
+        <chess:captures rdf:resource="http://ipia.sci.am/lemp/chess#LandingSquareCapture"/>
+    </owl:Class>
+    
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#Queen">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#LongVerticalMove"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#LongHorizontalMove"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#LongDiagonalMove"/>
+        <chess:captures rdf:resource="http://ipia.sci.am/lemp/chess#LandingSquareCapture"/>
+    </owl:Class>
+    
+    <owl:Class rdf:about="http://ipia.sci.am/lemp/chess#King">
+        <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#SingleVerticalMove"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#SingleHorizontalMove"/>
+        <chess:moves rdf:resource="http://ipia.sci.am/lemp/chess#SingleDiagonalMove"/>
+        <chess:captures rdf:resource="http://ipia.sci.am/lemp/chess#LandingSquareCapture"/>
+    </owl:Class>
+	
+    <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/chess#moves">
+        <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <rdfs:range rdf:resource="http://ipia.sci.am/lemp/chess#MoveType"/>
+    </owl:ObjectProperty>
+
+    <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/chess#captures">
+        <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+        <rdfs:range rdf:resource="http://ipia.sci.am/lemp/chess#CaptureType"/>
+    </owl:ObjectProperty>
+</rdf:RDF>

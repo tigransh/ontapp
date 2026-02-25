@@ -1,0 +1,7 @@
+rdflib>=7.0.0
+spacy>=3.4.0
+torch>=1.12.0
+transformers>=4.20.0
+numpy>=1.21.0
+seqeval>=1.2.0
+datasets>=2.0.0

@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - ALLEGROGRAPH_HOST=allegrograph
+      - ALLEGROGRAPH_PORT=10035
+      - ALLEGROGRAPH_USERNAME=test
+      - ALLEGROGRAPH_PASSWORD=xyzzy
+      - ALLEGROGRAPH_REPOSITORY=lemp2
+    depends_on:
+      - allegrograph
+
+  allegrograph:
+    image: franzinc/allegrograph:latest
+    ports:
+      - "10035:10035"
+    environment:
+      - AGR_SUPER_USER=test
+      - AGR_SUPER_PASSWORD=xyzzy
+    volumes:
+      - allegrograph-data:/var/lib/allegrograph
+
+volumes:
+  allegrograph-data:

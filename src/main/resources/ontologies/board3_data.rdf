@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<rdf:RDF
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+    xmlns:chess="http://ipia.sci.am/lemp/chess#"
+    xmlns:neigh="http://ipia.sci.am/lemp/neighbour#"
+    xmlns:board3="http://ipia.sci.am/lemp/chess/board3#">
+
+    <!-- ========================= -->
+    <!-- Board Definition -->
+    <!-- ========================= -->
+
+    <chess:Board rdf:about="http://ipia.sci.am/lemp/chess/board3#Board3">
+        <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board3#WhiteKing"/>
+        <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board3#WhitePawn"/>
+        <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board3#BlackKnight"/>
+    </chess:Board>
+
+    <!-- ========================= -->
+    <!-- Piece Definitions -->
+    <!-- ========================= -->
+
+    <chess:King rdf:about="http://ipia.sci.am/lemp/chess/board3#WhiteKing">
+        <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</chess:color>
+        <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:row>
+        <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</chess:column>
+    </chess:King>
+
+    <chess:Pawn rdf:about="http://ipia.sci.am/lemp/chess/board3#WhitePawn">
+        <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</chess:color>
+        <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:row>
+        <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:column>
+    </chess:Pawn>
+
+    <chess:Knight rdf:about="http://ipia.sci.am/lemp/chess/board3#BlackKnight">
+        <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</chess:color>
+        <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">6</chess:row>
+        <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">6</chess:column>
+    </chess:Knight>
+
+    <!-- ========================= -->
+    <!-- Square Individuals -->
+    <!-- ========================= -->
+
+    <neigh:Square rdf:about="http://ipia.sci.am/lemp/chess/board3#e4"/>
+    <neigh:Square rdf:about="http://ipia.sci.am/lemp/chess/board3#d3"/>
+    <neigh:Square rdf:about="http://ipia.sci.am/lemp/chess/board3#e3"/>
+    <neigh:Square rdf:about="http://ipia.sci.am/lemp/chess/board3#f3"/>
+    <neigh:Square rdf:about="http://ipia.sci.am/lemp/chess/board3#d5"/>
+    <neigh:Square rdf:about="http://ipia.sci.am/lemp/chess/board3#e5"/>
+    <neigh:Square rdf:about="http://ipia.sci.am/lemp/chess/board3#f5"/>
+    <neigh:Square rdf:about="http://ipia.sci.am/lemp/chess/board3#c5"/>
+
+    <!-- ========================= -->
+    <!-- Neighbourhood Definitions -->
+    <!-- (Defined AFTER pieces) -->
+    <!-- ========================= -->
+
+    <!-- King movement neighbourhood -->
+    <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board3#WhiteKing">
+        <neigh:kingCanMoveTo rdf:resource="http://ipia.sci.am/lemp/chess/board3#d3"/>
+        <neigh:kingCanMoveTo rdf:resource="http://ipia.sci.am/lemp/chess/board3#e3"/>
+        <neigh:kingCanMoveTo rdf:resource="http://ipia.sci.am/lemp/chess/board3#f3"/>
+        <neigh:kingCanMoveTo rdf:resource="http://ipia.sci.am/lemp/chess/board3#d5"/>
+        <neigh:kingCanMoveTo rdf:resource="http://ipia.sci.am/lemp/chess/board3#e5"/>
+        <neigh:kingCanMoveTo rdf:resource="http://ipia.sci.am/lemp/chess/board3#f5"/>
+    </rdf:Description>
+
+    <!-- Pawn attack neighbourhood -->
+    <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board3#WhitePawn">
+        <neigh:pawnAttacksSquare rdf:resource="http://ipia.sci.am/lemp/chess/board3#c5"/>
+        <neigh:pawnAttacksSquare rdf:resource="http://ipia.sci.am/lemp/chess/board3#e5"/>
+    </rdf:Description>
+
+    <!-- Knight attack neighbourhood -->
+    <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board3#BlackKnight">
+        <neigh:knightAttacksSquare rdf:resource="http://ipia.sci.am/lemp/chess/board3#e4"/>
+    </rdf:Description>
+
+</rdf:RDF>

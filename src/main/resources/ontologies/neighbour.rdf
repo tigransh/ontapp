@@ -1,0 +1,25 @@
+@prefix unl:   <http://ipia.sci.am/unl#> .
+@prefix nb:    <http://ipia.sci.am/lemp/neighbour#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+<http://ipia.sci.am/lemp/neighbour>
+    a owl:Ontology ;
+    rdfs:label "Neighbour Relation Ontology" ;
+    owl:imports <http://ipia.sci.am/unl> .
+
+nb:neighbour a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "neighbour" ;
+    rdfs:comment "A symmetric relation indicating spatial proximity or adjacency." ;
+    rdfs:subPropertyOf unl:plt .
+
+nb:sibling a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "sibling" ;
+    rdfs:comment "Neighbouring pieces of the same type." ;
+    rdfs:subPropertyOf nb:neighbour .
+
+nb:diffType a owl:ObjectProperty, owl:SymmetricProperty ;
+    rdfs:label "different type neighbour" ;
+    rdfs:comment "Neighbouring pieces of different types." ;
+    rdfs:subPropertyOf nb:neighbour .

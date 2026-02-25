@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+    xmlns:owl="http://www.w3.org/2002/07/owl#"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+    xmlns:unl="http://ipia.sci.am/unl#">
+
+  <owl:Ontology rdf:about="http://ipia.sci.am/unl#">
+    <rdfs:label xml:lang="en">UNL Core Ontology (Bidirectional)</rdfs:label>
+    <rdfs:comment xml:lang="en">
+      UNL relations with forward and inverse object properties.
+      Each forward property references the original UNL relation in the comment.
+    </rdfs:comment>
+  </owl:Ontology>
+
+  <!-- ========================= -->
+  <!-- Original UNL Relations -->
+  <!-- ========================= -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#agt"/>
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#obj"/>
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#plt"/>
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#src"/>
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#dst"/>
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#ins"/>
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#pur"/>
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#caus"/>
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#seq"/>
+
+  <!-- ========================= -->
+  <!-- Agent (agt) -->
+  <!-- ========================= -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#hasAgent">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#agt"/>
+    <rdfs:comment xml:lang="en">Original UNL relation: agt</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#isAgentOf"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#isAgentOf">
+    <rdfs:comment xml:lang="en">Inverse of hasAgent. Original UNL relation: agt</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#hasAgent"/>
+  </owl:ObjectProperty>
+
+  <!-- ========================= -->
+  <!-- Object (obj) -->
+  <!-- ========================= -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#hasObject">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#obj"/>
+    <rdfs:comment xml:lang="en">Original UNL relation: obj</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#isObjectOf"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#isObjectOf">
+    <rdfs:comment xml:lang="en">Inverse of hasObject. Original UNL relation: obj</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#hasObject"/>
+  </owl:ObjectProperty>
+
+  <!-- ========================= -->
+  <!-- Place (plt) -->
+  <!-- ========================= -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#locatedIn">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#plt"/>
+    <rdfs:comment xml:lang="en">Original UNL relation: plt</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#locationOf"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#locationOf">
+    <rdfs:comment xml:lang="en">Inverse of locatedIn. Original UNL relation: plt</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#locatedIn"/>
+  </owl:ObjectProperty>
+
+  <!-- ========================= -->
+  <!-- Cause (caus) -->
+  <!-- ========================= -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#causes">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#caus"/>
+    <rdfs:comment xml:lang="en">Original UNL relation: caus</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#causedBy"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#causedBy">
+    <rdfs:comment xml:lang="en">Inverse of causes. Original UNL relation: caus</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#causes"/>
+  </owl:ObjectProperty>
+
+  <!-- ========================= -->
+  <!-- Sequence (seq) -->
+  <!-- ========================= -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#precedes">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#seq"/>
+    <rdfs:comment xml:lang="en">Original UNL relation: seq</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#follows"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/unl#follows">
+    <rdfs:comment xml:lang="en">Inverse of precedes. Original UNL relation: seq</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/unl#precedes"/>
+  </owl:ObjectProperty>
+
+</rdf:RDF>

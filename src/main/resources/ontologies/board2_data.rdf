@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+         xmlns:chess="http://ipia.sci.am/lemp/chess#">
+
+    <!-- board2 Named Graph is implied when we import into AllegroGraph with GRAPH <http://ipia.sci.am/lemp/chess/board2> -->
+
+    <!-- White Pieces -->
+    <chess:King rdf:about="http://ipia.sci.am/lemp/chess/board2#WhiteKing">
+        <chess:color>1</chess:color>
+        <chess:column>4</chess:column>
+        <chess:row>1</chess:row>
+    </chess:King>
+
+    <chess:Rook rdf:about="http://ipia.sci.am/lemp/chess/board2#WhiteRook">
+        <chess:color>1</chess:color>
+        <chess:column>1</chess:column>
+        <chess:row>1</chess:row>
+    </chess:Rook>
+	
+	<chess:Rook rdf:about="http://ipia.sci.am/lemp/chess/board2#WhiteRook2">
+        <chess:color>1</chess:color>
+        <chess:column>5</chess:column>
+        <chess:row>4</chess:row>
+    </chess:Rook>
+	
+
+    <chess:Bishop rdf:about="http://ipia.sci.am/lemp/chess/board2#WhiteBishop">
+        <chess:color>1</chess:color>
+        <chess:column>3</chess:column>
+        <chess:row>2</chess:row>
+    </chess:Bishop>
+
+    <!-- Black Pieces -->
+    <chess:King rdf:about="http://ipia.sci.am/lemp/chess/board2#BlackKing">
+        <chess:color>2</chess:color>
+        <chess:column>5</chess:column>
+        <chess:row>8</chess:row>
+    </chess:King>
+
+    <chess:Rook rdf:about="http://ipia.sci.am/lemp/chess/board2#BlackRook">
+        <chess:color>2</chess:color>
+        <chess:column>4</chess:column>
+        <chess:row>4</chess:row>
+    </chess:Rook>
+</rdf:RDF>

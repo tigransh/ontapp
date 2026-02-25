@@ -1,0 +1,271 @@
+<?xml version="1.0"?>
+<rdf:RDF
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+    xmlns:owl="http://www.w3.org/2002/07/owl#"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+    xmlns:unl="http://ipia.sci.am/unl#"
+    xmlns:chess="http://ipia.sci.am/lemp/chess#"
+    xmlns:neigh="http://ipia.sci.am/lemp/neighbour#">
+
+  <!-- ===================================================== -->
+  <!-- Ontology -->
+  <!-- ===================================================== -->
+
+  <owl:Ontology rdf:about="http://ipia.sci.am/lemp/neighbour#">
+    <!-- Keep imports light: rely on your UNL + Chess ontologies for core terms -->
+    <owl:imports rdf:resource="http://ipia.sci.am/unl#"/>
+    <owl:imports rdf:resource="http://ipia.sci.am/lemp/chess#"/>
+    <rdfs:comment xml:lang="en">
+      Neighbourhood ontology (Piece-to-Piece only). All neigh:* relations connect two chess pieces
+      that have positions (row/column/color) in a board instance dataset.
+      Property hierarchy is organized from abstract to specific and anchored in UNL relations.
+    </rdfs:comment>
+  </owl:Ontology>
+
+  <!-- ===================================================== -->
+  <!-- Classes -->
+  <!-- ===================================================== -->
+
+  <!-- Optional helper class: not required if your chess ontology already types pieces as chess:Piece -->
+  <owl:Class rdf:about="http://ipia.sci.am/lemp/neighbour#Piece">
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdfs:comment xml:lang="en">Alias/helper class for chess:Piece.</rdfs:comment>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ipia.sci.am/lemp/neighbour#NeighborhoodType">
+    <rdfs:comment xml:lang="en">A taxonomy class for neighbourhood kinds (optional).</rdfs:comment>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ipia.sci.am/lemp/neighbour#SpatialNeighborhood">
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ipia.sci.am/lemp/neighbour#TacticalNeighborhood">
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+  </owl:Class>
+
+  <owl:Class rdf:about="http://ipia.sci.am/lemp/neighbour#StructuralNeighborhood">
+    <rdfs:subClassOf rdf:resource="http://ipia.sci.am/lemp/neighbour#NeighborhoodType"/>
+  </owl:Class>
+
+  <!-- ===================================================== -->
+  <!-- Root neighbour properties anchored in UNL -->
+  <!-- ===================================================== -->
+
+  <!-- The most abstract neighbour relation between two entities (pieces). -->
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#neighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#obj"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdfs:range  rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">
+      Abstract neighbour relation between two pieces. Symmetric by default.
+      Specific neighbourhood relations specialize this.
+    </rdfs:comment>
+  </owl:ObjectProperty>
+
+  <!-- A more UNL-flavoured decomposition: some neighbour relations are "agent-like" (attacker/defender),
+       and some are "place-like" (spatial adjacency). These remain piece->piece but are grouped by UNL roots. -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#agentNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#neighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#agt"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdfs:range  rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Neighbour relations where the subject acts upon the object (e.g., attacks).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#placeNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#neighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#plt"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdfs:range  rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">
+      Neighbour relations grounded in spatial proximity of piece positions (but still piece->piece).
+    </rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#sequenceNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#neighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/unl#seq"/>
+    <rdfs:domain rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdfs:range  rdf:resource="http://ipia.sci.am/lemp/chess#Piece"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">
+      Optional: use when you interpret neighbourhood as a sequence/ordering relation between pieces
+      (e.g., a "next in line" chain along a file/rank/diagonal after sorting by distance).
+    </rdfs:comment>
+  </owl:ObjectProperty>
+
+  <!-- ===================================================== -->
+  <!-- Spatial (position-based) neighbour relations -->
+  <!-- ===================================================== -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#placeNeighborOf"/>
+    <rdfs:comment xml:lang="en">Abstract spatial neighbourhood between two pieces based on their coordinates.</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#kingAdjacentNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Two pieces are neighbours if their squares are king-adjacent (Chebyshev distance 1).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#knightJumpNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Two pieces are neighbours if their squares are a knight move apart.</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#sameFileNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Pieces on the same file (column), regardless of blockers.</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#sameRankNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Pieces on the same rank (row), regardless of blockers.</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#sameDiagonalNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Pieces on the same diagonal, regardless of blockers.</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <!-- "Visible" neighbours: same line AND no blockers between them (line-of-sight). -->
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#visibleNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#spatialNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">
+      Pieces are neighbours if aligned on a rank/file/diagonal AND there is no piece between them.
+      Intended to be asserted or derived by rules/SPARQL.
+    </rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#visibleRookLineNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#visibleNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Line-of-sight on rank/file (rook-like visibility).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#visibleBishopLineNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#visibleNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Line-of-sight on diagonal (bishop-like visibility).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <!-- ===================================================== -->
+  <!-- Tactical neighbour relations (attacks/defends etc.) -->
+  <!-- ===================================================== -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#tacticalNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#neighborOf"/>
+    <rdfs:comment xml:lang="en">Abstract tactical neighbourhood between pieces (attack/defense/pin/check etc.).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#attacksNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#tacticalNeighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#agentNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AsymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Subject attacks object (according to chess rules / current position).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#attackedByNeighborOf">
+    <owl:inverseOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksNeighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#tacticalNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Inverse of attacksNeighborOf.</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#defendsNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#tacticalNeighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#agentNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Subject defends (protects) object.</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#pinsNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#tacticalNeighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#agentNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AsymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Subject pins object (typically along a line to a more valuable piece/king).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#checksNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#tacticalNeighborOf"/>
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#agentNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AsymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Subject gives check to object (object is usually a king).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <!-- Piece-specific refinements (sub-properties for clarity; still piece->piece). -->
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#pawnAttacksNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksNeighborOf"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#knightAttacksNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksNeighborOf"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#bishopAttacksNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksNeighborOf"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#rookAttacksNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksNeighborOf"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#queenAttacksNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksNeighborOf"/>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#kingAttacksNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#attacksNeighborOf"/>
+  </owl:ObjectProperty>
+
+  <!-- ===================================================== -->
+  <!-- Structural neighbour relations (formation / support) -->
+  <!-- ===================================================== -->
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#structuralNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#neighborOf"/>
+    <rdfs:comment xml:lang="en">
+      Abstract structural neighbourhood (pawn chains, connected rooks, battery formations, etc.).
+    </rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#connectedPawnNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#structuralNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Pawns on adjacent files that support each other (often derived).</rdfs:comment>
+  </owl:ObjectProperty>
+
+  <owl:ObjectProperty rdf:about="http://ipia.sci.am/lemp/neighbour#batteryNeighborOf">
+    <rdfs:subPropertyOf rdf:resource="http://ipia.sci.am/lemp/neighbour#structuralNeighborOf"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#SymmetricProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#IrreflexiveProperty"/>
+    <rdfs:comment xml:lang="en">Pieces aligned in a battery (e.g., queen behind rook/bishop) (often derived).</rdfs:comment>
+  </owl:ObjectProperty>
+
+</rdf:RDF>

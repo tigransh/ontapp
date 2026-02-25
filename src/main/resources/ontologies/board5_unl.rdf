@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+    xmlns:owl="http://www.w3.org/2002/07/owl#"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+    xmlns:chess="http://ipia.sci.am/lemp/chess#"
+    xmlns:board="http://ipia.sci.am/lemp/chess/board5#">
+
+  <!-- ===================================================== -->
+  <!-- Example board instance data using latest neighbourhood updates -->
+  <!-- Neighbourhood relations are Piece → Piece and use the new positional properties:
+       left/right/upper/lower and diagonal directional adjacency. -->
+  <!-- ===================================================== -->
+
+  <chess:Board rdf:about="http://ipia.sci.am/lemp/chess/board5#BoardExample1">
+    <rdfs:label xml:lang="en">BoardExample1 (10 pieces)</rdfs:label>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKing"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteQueen"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteRook"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteBishop"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKnight"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhitePawn"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackKing"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackQueen"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackRook"/>
+    <chess:hasPiece rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackPawn"/>
+  </chess:Board>
+
+  <!-- ========================= -->
+  <!-- Piece placement (row/column/color) -->
+  <!-- Convention: color 0 = White, 1 = Black -->
+  <!-- Coordinates: row 1..8, column 1..8 (a=1 .. h=8) -->
+  <!-- ========================= -->
+
+  <!-- White pieces -->
+  <chess:King rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteKing">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:column>
+    <rdfs:label xml:lang="en">White King (d4)</rdfs:label>
+  </chess:King>
+
+  <chess:Queen rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteQueen">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</chess:column>
+    <rdfs:label xml:lang="en">White Queen (e4)</rdfs:label>
+  </chess:Queen>
+
+  <chess:Rook rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteRook">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">3</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:column>
+    <rdfs:label xml:lang="en">White Rook (d3)</rdfs:label>
+  </chess:Rook>
+
+  <chess:Bishop rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteBishop">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">3</chess:column>
+    <rdfs:label xml:lang="en">White Bishop (c5)</rdfs:label>
+  </chess:Bishop>
+
+  <chess:Knight rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteKnight">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</chess:column>
+    <rdfs:label xml:lang="en">White Knight (e5)</rdfs:label>
+  </chess:Knight>
+
+  <chess:Pawn rdf:about="http://ipia.sci.am/lemp/chess/board5#WhitePawn">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">3</chess:column>
+    <rdfs:label xml:lang="en">White Pawn (c4)</rdfs:label>
+  </chess:Pawn>
+
+  <!-- Black pieces -->
+  <chess:King rdf:about="http://ipia.sci.am/lemp/chess/board5#BlackKing">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">6</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">6</chess:column>
+    <rdfs:label xml:lang="en">Black King (f6)</rdfs:label>
+  </chess:King>
+
+  <chess:Queen rdf:about="http://ipia.sci.am/lemp/chess/board5#BlackQueen">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">6</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</chess:column>
+    <rdfs:label xml:lang="en">Black Queen (e6)</rdfs:label>
+  </chess:Queen>
+
+  <chess:Rook rdf:about="http://ipia.sci.am/lemp/chess/board5#BlackRook">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">6</chess:column>
+    <rdfs:label xml:lang="en">Black Rook (f5)</rdfs:label>
+  </chess:Rook>
+
+  <chess:Pawn rdf:about="http://ipia.sci.am/lemp/chess/board5#BlackPawn">
+    <chess:color rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</chess:color>
+    <chess:row rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</chess:row>
+    <chess:column rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</chess:column>
+    <rdfs:label xml:lang="en">Black Pawn (d5)</rdfs:label>
+  </chess:Pawn>
+
+  <!-- ========================= -->
+  <!-- Neighbourhood assertions using NEW positional properties -->
+  <!-- ========================= -->
+
+  <!-- White King (d4): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteKing">
+    <chess:rightNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteQueen"/>
+    <chess:leftNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhitePawn"/>
+    <chess:lowerNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteRook"/>
+    <chess:upperNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackPawn"/>
+    <chess:upperLeftDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteBishop"/>
+    <chess:upperRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKnight"/>
+  </rdf:Description>
+
+  <!-- White Queen (e4): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteQueen">
+    <chess:leftNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKing"/>
+    <chess:upperNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKnight"/>
+    <chess:upperRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackRook"/>
+    <chess:upperLeftDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackPawn"/>
+  </rdf:Description>
+
+  <!-- White Rook (d3): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteRook">
+    <chess:upperNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKing"/>
+    <chess:upperRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteQueen"/>
+    <chess:upperLeftDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhitePawn"/>
+  </rdf:Description>
+
+  <!-- White Pawn (c4): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#WhitePawn">
+    <chess:rightNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKing"/>
+    <chess:upperRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackPawn"/>
+  </rdf:Description>
+
+  <!-- White Knight (e5): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteKnight">
+    <chess:lowerNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteQueen"/>
+    <chess:lowerLeftDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKing"/>
+    <chess:upperNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackQueen"/>
+    <chess:rightNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackRook"/>
+    <chess:upperRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackKing"/>
+  </rdf:Description>
+
+  <!-- White Bishop (c5): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#WhiteBishop">
+    <chess:lowerRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKing"/>
+  </rdf:Description>
+
+  <!-- Black Pawn (d5): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#BlackPawn">
+    <chess:lowerNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKing"/>
+    <chess:lowerRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteQueen"/>
+    <chess:upperRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackQueen"/>
+  </rdf:Description>
+
+  <!-- Black Queen (e6): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#BlackQueen">
+    <chess:rightNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackKing"/>
+    <chess:lowerNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKnight"/>
+    <chess:lowerRightDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackRook"/>
+  </rdf:Description>
+
+  <!-- Black Rook (f5): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#BlackRook">
+    <chess:leftNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKnight"/>
+    <chess:upperNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackKing"/>
+    <chess:upperLeftDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackQueen"/>
+    <chess:lowerLeftDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteQueen"/>
+  </rdf:Description>
+
+  <!-- Black King (f6): neighbours -->
+  <rdf:Description rdf:about="http://ipia.sci.am/lemp/chess/board5#BlackKing">
+    <chess:leftNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackQueen"/>
+    <chess:lowerNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#BlackRook"/>
+    <chess:lowerLeftDiagonalNeighborOf rdf:resource="http://ipia.sci.am/lemp/chess/board5#WhiteKnight"/>
+  </rdf:Description>
+
+</rdf:RDF>

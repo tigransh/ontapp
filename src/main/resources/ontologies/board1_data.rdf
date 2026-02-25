@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+         xmlns:chess="http://ipia.sci.am/lemp/chess#">
+
+    <!-- board1 Named Graph is implied when we import into AllegroGraph with GRAPH <http://ipia.sci.am/lemp/chess/board1> -->
+
+    <!-- White Pieces -->
+    <chess:King rdf:about="http://ipia.sci.am/lemp/chess/board1#WhiteKing">
+        <chess:color>1</chess:color>
+        <chess:column>4</chess:column>
+        <chess:row>1</chess:row>
+    </chess:King>
+
+    <chess:Queen rdf:about="http://ipia.sci.am/lemp/chess/board1#WhiteQueen">
+        <chess:color>1</chess:color>
+        <chess:column>7</chess:column>
+        <chess:row>4</chess:row>
+    </chess:Queen>
+
+    <chess:Rook rdf:about="http://ipia.sci.am/lemp/chess/board1#WhiteRook">
+        <chess:color>1</chess:color>
+        <chess:column>1</chess:column>
+        <chess:row>1</chess:row>
+    </chess:Rook>
+
+    <chess:Bishop rdf:about="http://ipia.sci.am/lemp/chess/board1#WhiteBishop">
+        <chess:color>1</chess:color>
+        <chess:column>6</chess:column>
+        <chess:row>5</chess:row>
+    </chess:Bishop>
+
+    <chess:Knight rdf:about="http://ipia.sci.am/lemp/chess/board1#WhiteKnight">
+        <chess:color>1</chess:color>
+        <chess:column>3</chess:column>
+        <chess:row>6</chess:row>
+    </chess:Knight>
+
+    <!-- Black Pieces -->
+    <chess:King rdf:about="http://ipia.sci.am/lemp/chess/board1#BlackKing">
+        <chess:color>2</chess:color>
+        <chess:column>5</chess:column>
+        <chess:row>8</chess:row>
+    </chess:King>
+
+    <chess:Queen rdf:about="http://ipia.sci.am/lemp/chess/board1#BlackQueen">
+        <chess:color>2</chess:color>
+        <chess:column>4</chess:column>
+        <chess:row>7</chess:row>
+    </chess:Queen>
+
+    <chess:Rook rdf:about="http://ipia.sci.am/lemp/chess/board1#BlackRook">
+        <chess:color>2</chess:color>
+        <chess:column>8</chess:column>
+        <chess:row>8</chess:row>
+    </chess:Rook>
+
+    <chess:Bishop rdf:about="http://ipia.sci.am/lemp/chess/board1#BlackBishop">
+        <chess:color>2</chess:color>
+        <chess:column>2</chess:column>
+        <chess:row>8</chess:row>
+    </chess:Bishop>
+
+    <chess:Knight rdf:about="http://ipia.sci.am/lemp/chess/board1#BlackKnight">
+        <chess:color>2</chess:color>
+        <chess:column>1</chess:column>
+        <chess:row>5</chess:row>
+    </chess:Knight>
+
+</rdf:RDF>
