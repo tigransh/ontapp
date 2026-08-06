@@ -178,13 +178,20 @@ public class ProcessedGraphService {
     }
 
     public void copyProcessedGraphToMain(String chunkId, String targetRepo) {
-        // Ensure target repository exists
+        copyProcessedGraphToMain(chunkId, targetRepo, null);
+    }
+
+    public void copyProcessedGraphToMain(String chunkId, String targetRepo, StepCallback stepCallback) {
+        notifyStep(stepCallback, "Ensuring target repository exists...");
         ensureRepositoryExists(targetRepo);
-        
+
+        notifyStep(stepCallback, "Fetching processed graph triples...");
         String ntriples = getProcessedGraphAsNTriples(chunkId);
         if (ntriples == null || ntriples.isEmpty()) {
             throw new RuntimeException("No data in processed graph for chunk " + chunkId);
         }
+        int tripleEstimate = Math.max(1, ntriples.split("\\R").length);
+        notifyStep(stepCallback, "Uploading approximately " + tripleEstimate + " triples to '" + targetRepo + "'...");
         try {
             String url = repoUrl(targetRepo) + "/statements";
             HttpHeaders headers = authHeaders();
@@ -195,12 +202,24 @@ public class ProcessedGraphService {
             if (!response.getStatusCode().is2xxSuccessful()) {
                 throw new RuntimeException("Failed to copy to repository " + targetRepo + ": HTTP " + response.getStatusCode());
             }
-            
+
+            notifyStep(stepCallback, "Upload completed with status " + response.getStatusCode());
             logger.info("Copied graph {} to repo {}. Status: {}", chunkId, targetRepo, response.getStatusCode());
         } catch (RuntimeException e) {
             throw e; // Re-throw RuntimeException as-is
         } catch (Exception e) {
             throw new RuntimeException("Failed to copy to repository " + targetRepo + ": " + e.getMessage(), e);
+        }
+    }
+
+    @FunctionalInterface
+    public interface StepCallback {
+        void onStep(String step);
+    }
+
+    private void notifyStep(StepCallback stepCallback, String step) {
+        if (stepCallback != null && step != null) {
+            stepCallback.onStep(step);
         }
     }
     

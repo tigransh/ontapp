@@ -13,6 +13,9 @@ public class KnowledgeChunk {
     private String sparqlRepresentation;
     private String rdfFilePath;
     private String repository;
+    private Integer conceptCount;
+    private Integer relationCount;
+    private Integer tripleCount;
     
     public KnowledgeChunk() {
         this.id = java.util.UUID.randomUUID().toString();
@@ -107,6 +110,30 @@ public class KnowledgeChunk {
 
     public void setRepository(String repository) {
         this.repository = repository;
+    }
+
+    public Integer getConceptCount() {
+        return conceptCount;
+    }
+
+    public void setConceptCount(Integer conceptCount) {
+        this.conceptCount = conceptCount;
+    }
+
+    public Integer getRelationCount() {
+        return relationCount;
+    }
+
+    public void setRelationCount(Integer relationCount) {
+        this.relationCount = relationCount;
+    }
+
+    public Integer getTripleCount() {
+        return tripleCount;
+    }
+
+    public void setTripleCount(Integer tripleCount) {
+        this.tripleCount = tripleCount;
     }
     
     public String getFormattedTimestamp() {

@@ -93,9 +93,10 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <h6 class="text-info mb-3">Available Databases</h6>
-                                <div class="d-flex flex-wrap gap-1">
+                                <div id="repository-list" class="d-flex flex-wrap gap-1"
+                                    th:attr="data-current-repository=${currentRepository}">
                                     <form th:each="repo : ${repositories}" th:action="@{/switch-repository}"
-                                        method="post" class="d-inline">
+                                        method="post" class="d-inline repository-item">
                                         <input type="hidden" name="repositoryName" th:value="${repo}">
                                         <button type="submit" class="badge border-0"
                                             th:classappend="${repo == currentRepository} ? 'bg-primary' : 'bg-secondary'"
@@ -104,17 +105,19 @@
                                         </button>
                                     </form>
                                 </div>
-                                <div th:if="${#lists.isEmpty(repositories)}" class="text-muted">
+                                <div id="repository-list-empty" class="text-muted"
+                                    th:style="${#lists.isEmpty(repositories)} ? '' : 'display:none;'">
                                     <i class="fas fa-exclamation-triangle me-1"></i>No databases available
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <h6 class="text-warning mb-3">Create New Database</h6>
-                                <form th:action="@{/create-repository}" method="post" class="d-flex gap-2">
-                                    <input type="text" class="form-control" name="repositoryName"
+                                <form id="create-repository-form" class="d-flex gap-2">
+                                    <input type="text" class="form-control" id="create-repository-name"
+                                        name="repositoryName"
                                         placeholder="Enter database name..." required pattern="[a-zA-Z0-9_-]+"
                                         title="Only letters, numbers, underscores and hyphens allowed">
-                                    <button type="submit" class="btn btn-warning">
+                                    <button type="submit" class="btn btn-warning" id="create-repository-btn">
                                         <i class="fas fa-plus me-1"></i>Create
                                     </button>
                                 </form>
@@ -122,6 +125,24 @@
                                     <i class="fas fa-info-circle me-1"></i>
                                     Database names can contain letters, numbers, underscores, and hyphens only.
                                 </small>
+                                <div id="create-repo-status" class="mt-3" style="display: none;">
+                                    <div class="alert alert-info mb-0">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                                <span class="visually-hidden">Creating...</span>
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <div class="fw-bold status-step">Starting...</div>
+                                                <div class="small text-muted status-duration">Duration:
+                                                    <span class="duration">0s</span></div>
+                                            </div>
+                                        </div>
+                                        <div class="status-log">
+                                            <div class="fw-bold small mb-1">Create database log</div>
+                                            <ul class="list-unstyled small mb-0 status-log-list"></ul>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -471,19 +492,21 @@
                                         <!-- Processing Status Display (for unprocessed chunks) -->
                                         <div th:if="${!chunk.processed}" th:id="'status-' + ${chunk.id}"
                                             class="processing-status mt-3" style="display: none;"
-                                            data-chunk-id="${chunk.id}">
+                                            th:attr="data-chunk-id=${chunk.id}">
                                             <div class="alert alert-info mb-2">
-                                                <div class="d-flex align-items-center">
+                                                <div class="d-flex align-items-center mb-2">
                                                     <div class="spinner-border spinner-border-sm me-2" role="status">
                                                         <span class="visually-hidden">Processing...</span>
                                                     </div>
                                                     <div class="flex-grow-1">
                                                         <div class="fw-bold status-step">Initializing...</div>
-                                                        <div class="small text-muted status-output">Preparing Python
-                                                            environment...</div>
                                                         <div class="small text-muted status-duration">Duration: <span
                                                                 class="duration">0s</span></div>
                                                     </div>
+                                                </div>
+                                                <div class="status-log">
+                                                    <div class="fw-bold small mb-1">Processing log</div>
+                                                    <ul class="list-unstyled small mb-0 status-log-list"></ul>
                                                 </div>
                                             </div>
                                         </div>
@@ -491,19 +514,21 @@
                                         <!-- Processing Status Display (for processed chunks being reprocessed) -->
                                         <div th:if="${chunk.processed}" th:id="'status-' + ${chunk.id}"
                                             class="processing-status mt-3" style="display: none;"
-                                            data-chunk-id="${chunk.id}">
+                                            th:attr="data-chunk-id=${chunk.id}">
                                             <div class="alert alert-info mb-2">
-                                                <div class="d-flex align-items-center">
+                                                <div class="d-flex align-items-center mb-2">
                                                     <div class="spinner-border spinner-border-sm me-2" role="status">
                                                         <span class="visually-hidden">Processing...</span>
                                                     </div>
                                                     <div class="flex-grow-1">
                                                         <div class="fw-bold status-step">Initializing...</div>
-                                                        <div class="small text-muted status-output">Preparing Python
-                                                            environment...</div>
                                                         <div class="small text-muted status-duration">Duration: <span
                                                                 class="duration">0s</span></div>
                                                     </div>
+                                                </div>
+                                                <div class="status-log">
+                                                    <div class="fw-bold small mb-1">Processing log</div>
+                                                    <ul class="list-unstyled small mb-0 status-log-list"></ul>
                                                 </div>
                                             </div>
                                         </div>
@@ -516,6 +541,21 @@
                                                     <i class="fas fa-check-circle me-2"></i>
                                                     <strong>RDF Generated Successfully</strong>
                                                 </div>
+                                                <div class="processing-stats mb-2"
+                                                    th:if="${chunk.conceptCount != null or chunk.relationCount != null or chunk.tripleCount != null}">
+                                                    <span class="badge bg-primary me-1">
+                                                        <i class="fas fa-cube me-1"></i>
+                                                        <span class="concept-count" th:text="${chunk.conceptCount != null ? chunk.conceptCount : 0}">0</span> concepts
+                                                    </span>
+                                                    <span class="badge bg-secondary me-1">
+                                                        <i class="fas fa-link me-1"></i>
+                                                        <span class="relation-count" th:text="${chunk.relationCount != null ? chunk.relationCount : 0}">0</span> relations
+                                                    </span>
+                                                    <span class="badge bg-dark">
+                                                        <i class="fas fa-list me-1"></i>
+                                                        <span class="triple-count" th:text="${chunk.tripleCount != null ? chunk.tripleCount : 0}">0</span> triples
+                                                    </span>
+                                                </div>
                                                 <div class="d-flex gap-2">
                                                     <button type="button"
                                                         class="btn btn-outline-info btn-sm view-rdf-btn"
@@ -536,17 +576,51 @@
                                                         <i class="fas fa-project-diagram me-1"></i>Visualize
                                                     </button>
                                                 </div>
+                                                <div th:id="'add-ontology-status-' + ${chunk.id}"
+                                                    class="add-ontology-status mt-2" style="display: none;"
+                                                    th:attr="data-chunk-id=${chunk.id}">
+                                                    <div class="alert alert-info mb-0">
+                                                        <div class="d-flex align-items-center mb-2">
+                                                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                                                <span class="visually-hidden">Adding...</span>
+                                                            </div>
+                                                            <div class="flex-grow-1">
+                                                                <div class="fw-bold status-step">Starting...</div>
+                                                                <div class="small text-muted status-duration">Duration:
+                                                                    <span class="duration">0s</span></div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="status-log">
+                                                            <div class="fw-bold small mb-1">Add to ontology log</div>
+                                                            <ul class="list-unstyled small mb-0 status-log-list"></ul>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
 
                                         <!-- Dynamic RDF Results Display (for processing chunks) -->
-                                        <div id="dynamic-rdf-results-${chunk.id}" class="rdf-results mt-3"
+                                        <div th:id="'dynamic-rdf-results-' + ${chunk.id}" class="rdf-results mt-3"
                                             style="display: none;">
                                             <div class="alert alert-success">
                                                 <div class="d-flex align-items-center mb-2">
                                                     <i class="fas fa-check-circle me-2"></i>
                                                     <strong>RDF Generated Successfully</strong>
                                                 </div>
+                                                <div class="processing-stats mb-2" style="display: none;">
+                                                    <span class="badge bg-primary me-1">
+                                                        <i class="fas fa-cube me-1"></i>
+                                                        <span class="concept-count">0</span> concepts
+                                                    </span>
+                                                    <span class="badge bg-secondary me-1">
+                                                        <i class="fas fa-link me-1"></i>
+                                                        <span class="relation-count">0</span> relations
+                                                    </span>
+                                                    <span class="badge bg-dark">
+                                                        <i class="fas fa-list me-1"></i>
+                                                        <span class="triple-count">0</span> triples
+                                                    </span>
+                                                </div>
                                                 <div class="d-flex gap-2">
                                                     <button type="button"
                                                         class="btn btn-outline-info btn-sm view-rdf-btn"
@@ -566,6 +640,26 @@
                                                         th:data-chunk-title="${chunk.title}">
                                                         <i class="fas fa-project-diagram me-1"></i>Visualize
                                                     </button>
+                                                </div>
+                                                <div th:id="'dynamic-add-ontology-status-' + ${chunk.id}"
+                                                    class="add-ontology-status mt-2" style="display: none;"
+                                                    th:attr="data-chunk-id=${chunk.id}">
+                                                    <div class="alert alert-info mb-0">
+                                                        <div class="d-flex align-items-center mb-2">
+                                                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                                                <span class="visually-hidden">Adding...</span>
+                                                            </div>
+                                                            <div class="flex-grow-1">
+                                                                <div class="fw-bold status-step">Starting...</div>
+                                                                <div class="small text-muted status-duration">Duration:
+                                                                    <span class="duration">0s</span></div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="status-log">
+                                                            <div class="fw-bold small mb-1">Add to ontology log</div>
+                                                            <ul class="list-unstyled small mb-0 status-log-list"></ul>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>

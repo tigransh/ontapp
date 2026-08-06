@@ -2,6 +2,9 @@ package am.sci.ipia.lemp.ontapp.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * DTO for status response
  */
@@ -27,6 +30,18 @@ public class StatusResponse {
     
     @JsonProperty("duration")
     private String duration;
+
+    @JsonProperty("conceptCount")
+    private Integer conceptCount;
+
+    @JsonProperty("relationCount")
+    private Integer relationCount;
+
+    @JsonProperty("tripleCount")
+    private Integer tripleCount;
+
+    @JsonProperty("steps")
+    private List<String> steps = new ArrayList<>();
     
     @JsonProperty("error")
     private String error;
@@ -36,6 +51,20 @@ public class StatusResponse {
     
     public StatusResponse(String id, boolean processed, String title, String status, 
                         String currentStep, String pythonOutput, String duration) {
+        this(id, processed, title, status, currentStep, pythonOutput, duration, null, null, null, null);
+    }
+
+    public StatusResponse(String id, boolean processed, String title, String status,
+                          String currentStep, String pythonOutput, String duration,
+                          Integer conceptCount, Integer relationCount, Integer tripleCount) {
+        this(id, processed, title, status, currentStep, pythonOutput, duration,
+                conceptCount, relationCount, tripleCount, null);
+    }
+
+    public StatusResponse(String id, boolean processed, String title, String status,
+                          String currentStep, String pythonOutput, String duration,
+                          Integer conceptCount, Integer relationCount, Integer tripleCount,
+                          List<String> steps) {
         this.id = id;
         this.processed = processed;
         this.title = title;
@@ -43,6 +72,10 @@ public class StatusResponse {
         this.currentStep = currentStep;
         this.pythonOutput = pythonOutput;
         this.duration = duration;
+        this.conceptCount = conceptCount;
+        this.relationCount = relationCount;
+        this.tripleCount = tripleCount;
+        this.steps = steps != null ? new ArrayList<>(steps) : new ArrayList<>();
     }
     
     public StatusResponse(String error) {
@@ -113,6 +146,38 @@ public class StatusResponse {
     public void setError(String error) {
         this.error = error;
     }
+
+    public Integer getConceptCount() {
+        return conceptCount;
+    }
+
+    public void setConceptCount(Integer conceptCount) {
+        this.conceptCount = conceptCount;
+    }
+
+    public Integer getRelationCount() {
+        return relationCount;
+    }
+
+    public void setRelationCount(Integer relationCount) {
+        this.relationCount = relationCount;
+    }
+
+    public Integer getTripleCount() {
+        return tripleCount;
+    }
+
+    public void setTripleCount(Integer tripleCount) {
+        this.tripleCount = tripleCount;
+    }
+
+    public List<String> getSteps() {
+        return steps;
+    }
+
+    public void setSteps(List<String> steps) {
+        this.steps = steps != null ? new ArrayList<>(steps) : new ArrayList<>();
+    }
     
     @Override
     public String toString() {
@@ -124,6 +189,10 @@ public class StatusResponse {
                 ", currentStep='" + currentStep + '\'' +
                 ", pythonOutput='" + pythonOutput + '\'' +
                 ", duration='" + duration + '\'' +
+                ", conceptCount=" + conceptCount +
+                ", relationCount=" + relationCount +
+                ", tripleCount=" + tripleCount +
+                ", steps=" + steps +
                 ", error='" + error + '\'' +
                 '}';
     }

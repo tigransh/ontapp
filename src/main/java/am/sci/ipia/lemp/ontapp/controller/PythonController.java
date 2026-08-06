@@ -86,18 +86,24 @@ public class PythonController {
             try {
                 logger.info("Async processing started for chunk: {}", chunkId);
                 
-                // Process through Python pipeline with real-time status updates
+                KnowledgeChunk latestChunk = knowledgeChunkService.getKnowledgeChunkById(chunkId);
+                String repository = latestChunk != null ? latestChunk.getRepository() : null;
+
+                // Process through Python pipeline with domain-specific models
                 PythonProcessingService.ProcessingResult result = pythonProcessingService.processTextToRdf(content, 
                     (step, output) -> {
                         // Update status in real-time based on Python output
                         logger.debug("Status callback for chunk {}: {}", chunkId, step);
                         processingStatusService.updateStep(chunkId, step, output);
-                    });
+                    },
+                    repository);
                 
                 logger.info("Python processing completed for chunk: {}. Success: {}", chunkId, result.isSuccess());
                 
                 if (result.isSuccess()) {
                     logger.info("Updating knowledge chunk with RDF results for chunk: {}", chunkId);
+                    PythonProcessingService.ProcessingStats stats =
+                            pythonProcessingService.extractProcessingStats(result.getMessage());
                     
                     // Update the knowledge chunk with the generated RDF
                     KnowledgeChunk chunk = knowledgeChunkService.getKnowledgeChunkById(chunkId);
@@ -106,6 +112,9 @@ public class PythonController {
                         chunk.setSparqlRepresentation(result.getRdfContent());
                         chunk.setProcessed(true);
                         chunk.setRdfFilePath(result.getOutputFile());
+                        chunk.setConceptCount(stats.getConceptCount());
+                        chunk.setRelationCount(stats.getRelationCount());
+                        chunk.setTripleCount(stats.getTripleCount());
                         
                         knowledgeChunkService.saveKnowledgeChunk(chunk);
                         logger.info("Knowledge chunk updated and saved: {}", chunkId);
@@ -116,7 +125,12 @@ public class PythonController {
                         logger.warn("Knowledge chunk not found for ID: {}", chunkId);
                     }
                     
-                    processingStatusService.completeProcessing(chunkId, result.getMessage());
+                    processingStatusService.completeProcessing(
+                            chunkId,
+                            result.getMessage(),
+                            stats.getConceptCount(),
+                            stats.getRelationCount(),
+                            stats.getTripleCount());
                     logger.info("=== SUCCESSFULLY PROCESSED KNOWLEDGE CHUNK: {} ===", chunkId);
                 } else {
                     logger.error("Python processing failed for chunk: {}. Error: {}", chunkId, result.getMessage());
@@ -146,7 +160,8 @@ public class PythonController {
             
             for (KnowledgeChunk chunk : unprocessedChunks) {
                 try {
-                    PythonProcessingService.ProcessingResult result = pythonProcessingService.processTextToRdf(chunk.getContent());
+                    PythonProcessingService.ProcessingResult result = pythonProcessingService.processTextToRdf(
+                            chunk.getContent(), null, chunk.getRepository());
                     
                     if (result.isSuccess()) {
                         chunk.setSparqlRepresentation(result.getRdfContent());
@@ -194,7 +209,29 @@ public class PythonController {
                     status.getStatus(), 
                     status.getCurrentStep(), 
                     status.getShortPythonOutput(), 
-                    status.getFormattedDuration()
+                    status.getFormattedDuration(),
+                    status.getConceptCount(),
+                    status.getRelationCount(),
+                    status.getTripleCount(),
+                    status.getSteps()
+                );
+            }
+
+            // Local-only statuses; don't fall through to chunk API.
+            if (id != null && (id.startsWith("add-ontology-") || id.startsWith("create-repo-"))) {
+                String title = id.startsWith("create-repo-") ? "Create repository" : "Add to ontology";
+                return new StatusResponse(
+                        id,
+                        false,
+                        title,
+                        "pending",
+                        "Waiting to start...",
+                        null,
+                        "0s",
+                        null,
+                        null,
+                        null,
+                        java.util.List.of("Waiting to start...")
                 );
             }
             
@@ -214,7 +251,11 @@ public class PythonController {
                         apiStatus.getStatus(), 
                         apiStatus.getCurrentStep(), 
                         apiStatus.getShortPythonOutput(), 
-                        apiStatus.getFormattedDuration()
+                        apiStatus.getFormattedDuration(),
+                        apiStatus.getConceptCount(),
+                        apiStatus.getRelationCount(),
+                        apiStatus.getTripleCount(),
+                        apiStatus.getSteps()
                     );
                 } else {
                     logger.warn("API returned null status for chunk: {}", id);

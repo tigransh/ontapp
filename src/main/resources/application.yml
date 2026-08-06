@@ -30,3 +30,28 @@ allegrograph:
   catalog: null
 #  repository: lemp2
   repository: lemp-unl
+
+# Paths are resolved from the process working directory (typically ontapp/).
+lemp:
+  paths:
+    # LEMP project root
+    working-dir: ../..
+    generated-rdf: webapp/ontapp/generated_rdf
+    temp: webapp/ontapp/temp
+    training-data: notebook/training_data
+    run-python-script: webapp/ontapp/run_python.sh
+
+# Per-domain NER/REL models:
+#   <domains-root>/<repository>/ner
+#   <domains-root>/<repository>/rel
+#   <domains-root>/<repository>/ner-baseline
+#   <domains-root>/<repository>/rel-baseline
+# On repository create, fresh base-BERT models are initialized (no chess/domain knowledge).
+model:
+  domains-root: models/domains
+  base: bert-base-uncased
+  conda-python: ${user.home}/miniconda3/envs/lemp/bin/python
+  ner:
+    labels: O,B-Entity,I-Entity
+  rel:
+    labels: no_relation,related

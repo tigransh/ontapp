@@ -162,26 +162,43 @@ public class KnowledgeChunkApiController {
                     logger.info("=== STARTING ASYNC PROCESSING FOR CHUNK: {} ===", id);
                     logger.info("Chunk content length: {}", chunk.getContent().length());
                     
-                // Process text to RDF and capture the result
-                PythonProcessingService.ProcessingResult result = pythonProcessingService.processTextToRdf(chunk.getContent(), (step, output) -> {
+                // Process text to RDF using the chunk's domain/repository models
+                PythonProcessingService.ProcessingResult result = pythonProcessingService.processTextToRdf(
+                        chunk.getContent(),
+                        (step, output) -> {
                         logger.info("=== STATUS CALLBACK RECEIVED ===");
                         logger.info("Step: {}", step);
                         logger.info("Output length: {}", output != null ? output.length() : 0);
                         processingStatusService.updateStep(id, step, output);
-                    });
+                    },
+                        chunk.getRepository());
                     
                     logger.info("=== PYTHON PROCESSING COMPLETED FOR CHUNK: {} ===", id);
                     
                 // Update knowledge chunk as processed and set RDF file path
                     chunk.setProcessed(true);
-                if (result != null && result.isSuccess() && result.getOutputFile() != null) {
-                    chunk.setRdfFilePath(result.getOutputFile());
-                    logger.info("Set RDF file path for chunk {}: {}", id, result.getOutputFile());
+                PythonProcessingService.ProcessingStats stats = PythonProcessingService.ProcessingStats.empty();
+                if (result != null && result.isSuccess()) {
+                    if (result.getOutputFile() != null) {
+                        chunk.setRdfFilePath(result.getOutputFile());
+                        logger.info("Set RDF file path for chunk {}: {}", id, result.getOutputFile());
+                    }
+                    stats = pythonProcessingService.extractProcessingStats(result.getMessage());
+                    chunk.setConceptCount(stats.getConceptCount());
+                    chunk.setRelationCount(stats.getRelationCount());
+                    chunk.setTripleCount(stats.getTripleCount());
+                    logger.info("Extracted stats for chunk {}: concepts={}, relations={}, triples={}",
+                            id, stats.getConceptCount(), stats.getRelationCount(), stats.getTripleCount());
                 } else {
                     logger.warn("Processing result was not successful or output file is null for chunk {}", id);
                 }
                     knowledgeChunkService.updateKnowledgeChunk(chunk);
-                    processingStatusService.completeProcessing(id, "Processing completed successfully");
+                    processingStatusService.completeProcessing(
+                            id,
+                            "Processing completed successfully",
+                            stats.getConceptCount(),
+                            stats.getRelationCount(),
+                            stats.getTripleCount());
 
                     // Store latest RDF to temporary store
                     try {
@@ -312,29 +329,54 @@ public class KnowledgeChunkApiController {
     @PostMapping("/{id}/add-to-ontology")
     @Operation(summary = "Add latest RDF to AllegroGraph", description = "Stores the latest generated RDF for a chunk into AllegroGraph repository")
     public ResponseEntity<Map<String, String>> addToOntology(@PathVariable String id) {
+        String statusId = ontologyStatusId(id);
         try {
-            // Get the knowledge chunk to retrieve its repository
+            if (processingStatusService.isProcessing(statusId)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "Add to ontology is already in progress", "statusId", statusId));
+            }
+
+            processingStatusService.startProcessing(statusId, "Validating knowledge chunk...");
+
             KnowledgeChunk chunk = knowledgeChunkService.getKnowledgeChunkById(id);
             if (chunk == null) {
+                processingStatusService.failProcessing(statusId, "Knowledge chunk not found");
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(Map.of("error", "Knowledge chunk not found"));
+                        .body(Map.of("error", "Knowledge chunk not found", "statusId", statusId));
             }
-            
-            // Use the chunk's repository - must be set
+
+            processingStatusService.updateStep(statusId, "Checking selected repository...", null);
             String targetRepo = chunk.getRepository();
             if (targetRepo == null || targetRepo.trim().isEmpty()) {
+                processingStatusService.failProcessing(statusId,
+                        "No repository selected for this knowledge chunk. Please select a repository first.");
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body(Map.of("error", "No repository selected for this knowledge chunk. Please select a repository first."));
+                        .body(Map.of("error",
+                                "No repository selected for this knowledge chunk. Please select a repository first.",
+                                "statusId", statusId));
             }
-            
-            // Copy graph from 'processed' repo to target repository
-            processedGraphService.copyProcessedGraphToMain(id, targetRepo);
-            return ResponseEntity.ok(Map.of("message", "Added to ontology (" + targetRepo + ")"));
+
+            processedGraphService.copyProcessedGraphToMain(id, targetRepo, step ->
+                    processingStatusService.updateStep(statusId, step, null));
+
+            String successMessage = "Added to ontology (" + targetRepo + ")";
+            processingStatusService.completeProcessing(statusId, successMessage);
+            return ResponseEntity.ok(Map.of(
+                    "message", successMessage,
+                    "statusId", statusId,
+                    "repository", targetRepo
+            ));
         } catch (Exception e) {
             logger.error("Error adding chunk {} to ontology: {}", id, e.getMessage(), e);
+            processingStatusService.failProcessing(statusId, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", e.getMessage()));
+                    .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Unknown error",
+                            "statusId", statusId));
         }
+    }
+
+    private static String ontologyStatusId(String chunkId) {
+        return "add-ontology-" + chunkId;
     }
 
     @PutMapping("/{id}/repository")

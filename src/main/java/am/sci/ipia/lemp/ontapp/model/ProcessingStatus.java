@@ -1,6 +1,9 @@
 package am.sci.ipia.lemp.ontapp.model;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public class ProcessingStatus {
@@ -14,6 +17,10 @@ public class ProcessingStatus {
     private String duration;
     private String trainingDataFile;
     private String tokenizedDatasetFile;
+    private Integer conceptCount;
+    private Integer relationCount;
+    private Integer tripleCount;
+    private final List<String> steps = new ArrayList<>();
     private CompletableFuture<Void> future;
     
     public ProcessingStatus() {
@@ -25,6 +32,20 @@ public class ProcessingStatus {
         this.chunkId = chunkId;
         this.status = "pending";
         this.startTime = LocalDateTime.now();
+    }
+
+    public void appendStep(String step) {
+        if (step == null || step.isBlank()) {
+            return;
+        }
+        String trimmed = step.trim();
+        if (steps.isEmpty() || !steps.get(steps.size() - 1).equals(trimmed)) {
+            steps.add(trimmed);
+        }
+    }
+
+    public List<String> getSteps() {
+        return Collections.unmodifiableList(steps);
     }
     
     // Getters and Setters
@@ -156,5 +177,29 @@ public class ProcessingStatus {
     
     public void setTokenizedDatasetFile(String tokenizedDatasetFile) {
         this.tokenizedDatasetFile = tokenizedDatasetFile;
+    }
+
+    public Integer getConceptCount() {
+        return conceptCount;
+    }
+
+    public void setConceptCount(Integer conceptCount) {
+        this.conceptCount = conceptCount;
+    }
+
+    public Integer getRelationCount() {
+        return relationCount;
+    }
+
+    public void setRelationCount(Integer relationCount) {
+        this.relationCount = relationCount;
+    }
+
+    public Integer getTripleCount() {
+        return tripleCount;
+    }
+
+    public void setTripleCount(Integer tripleCount) {
+        this.tripleCount = tripleCount;
     }
 }

@@ -60,8 +60,59 @@
                 </h1>
                 <p class="lead text-muted">
                     Monitor and fine-tune NER (Named Entity Recognition) and REL (Relation Extraction) models
-                    using your ontology repositories.
+                    using your ontology repositories. Each new repository gets fresh base-BERT NER/REL models
+                    (no chess or other prior domain knowledge) under
+                    <code>models/domains/&lt;repository&gt;/{ner,rel}</code>.
                 </p>
+            </div>
+        </div>
+
+        <!-- Per-repository domain models -->
+        <div class="row mb-4" th:if="${domainModelStatuses != null and !domainModelStatuses.isEmpty()}">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-folder-tree me-2"></i>Domain Models by Repository
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Repository</th>
+                                        <th>NER</th>
+                                        <th>REL</th>
+                                        <th>Domain folder</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="repo : ${repositories}"
+                                        th:if="${domainModelStatuses.get(repo) != null}">
+                                        <td th:text="${repo}">repo</td>
+                                        <td>
+                                            <span th:if="${domainModelStatuses.get(repo).nerExists}"
+                                                  class="badge bg-success">Ready</span>
+                                            <span th:unless="${domainModelStatuses.get(repo).nerExists}"
+                                                  class="badge bg-warning">Missing</span>
+                                        </td>
+                                        <td>
+                                            <span th:if="${domainModelStatuses.get(repo).relExists}"
+                                                  class="badge bg-success">Ready</span>
+                                            <span th:unless="${domainModelStatuses.get(repo).relExists}"
+                                                  class="badge bg-warning">Missing</span>
+                                        </td>
+                                        <td>
+                                            <code class="small"
+                                                  th:text="${domainModelStatuses.get(repo).domainRoot}">path</code>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 

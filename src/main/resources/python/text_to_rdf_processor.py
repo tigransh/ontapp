@@ -68,66 +68,50 @@ def setup_environment():
             
         return True
 
-def load_models():
-    """Load the BERT models for NER and relation classification"""
+def load_models(ner_model_path=None, rel_model_path=None):
+    """Load domain-specific BERT models for NER and relation classification.
+
+    Paths must be provided by the Java bridge (per AllegroGraph repository/domain).
+    """
     try:
         import torch
         from transformers import BertTokenizerFast, BertForTokenClassification, BertForSequenceClassification
-        
-        # Load NER model - try multiple possible paths
-        ner_model_path = None
-        possible_ner_paths = [
-            "./notebook/chess-bert-ner",  # From project root
-            "./chess-bert-ner",  # Current directory
-            "../notebook/chess-bert-ner",  # From webapp/ontapp
-            os.path.join(os.path.dirname(__file__), "..", "..", "..", "notebook", "chess-bert-ner")  # From resources/python
-        ]
-        
-        for path in possible_ner_paths:
-            abs_path = os.path.abspath(path)
-            if os.path.exists(abs_path):
-                ner_model_path = abs_path
-                logger.info(f"Found NER model at: {abs_path}")
-                break
-        
-        if ner_model_path and os.path.exists(ner_model_path):
-            ner_model = BertForTokenClassification.from_pretrained(ner_model_path)
+
+        def resolve_model_dir(path_value, label):
+            if not path_value:
+                return None
+            abs_path = os.path.abspath(path_value)
+            if os.path.isdir(abs_path):
+                return abs_path
+            logger.warning(f"{label} model directory does not exist: {abs_path}")
+            return None
+
+        resolved_ner_path = resolve_model_dir(ner_model_path, "NER")
+        if resolved_ner_path:
+            ner_model = BertForTokenClassification.from_pretrained(resolved_ner_path)
             ner_tokenizer = BertTokenizerFast.from_pretrained("bert-base-uncased")
-            logger.info(f"Loaded NER model from {ner_model_path}")
+            logger.info(f"Loaded NER model from {resolved_ner_path}")
+            print(f"STATUS: Loaded NER model from {resolved_ner_path}")
         else:
-            logger.warning("NER model not found in any expected location, using base BERT model")
-            logger.warning(f"Searched paths: {possible_ner_paths}")
-            ner_model = BertForTokenClassification.from_pretrained("bert-base-uncased", num_labels=5)
+            logger.warning("NER model path not provided or missing; using base BERT model")
+            print("STATUS: NER model not found, using base BERT")
+            ner_model = BertForTokenClassification.from_pretrained("bert-base-uncased", num_labels=3)
             ner_tokenizer = BertTokenizerFast.from_pretrained("bert-base-uncased")
-        
-        # Load relation model - try multiple possible paths
-        rel_model_path = None
-        possible_rel_paths = [
-            "./notebook/chess-bert-rel",  # From project root
-            "./chess-bert-rel",  # Current directory
-            "../notebook/chess-bert-rel",  # From webapp/ontapp
-            os.path.join(os.path.dirname(__file__), "..", "..", "..", "notebook", "chess-bert-rel")  # From resources/python
-        ]
-        
-        for path in possible_rel_paths:
-            abs_path = os.path.abspath(path)
-            if os.path.exists(abs_path):
-                rel_model_path = abs_path
-                logger.info(f"Found relation model at: {abs_path}")
-                break
-        
-        if rel_model_path and os.path.exists(rel_model_path):
-            rel_model = BertForSequenceClassification.from_pretrained(rel_model_path)
+
+        resolved_rel_path = resolve_model_dir(rel_model_path, "REL")
+        if resolved_rel_path:
+            rel_model = BertForSequenceClassification.from_pretrained(resolved_rel_path)
             rel_tokenizer = BertTokenizerFast.from_pretrained("bert-base-uncased")
-            logger.info(f"Loaded relation model from {rel_model_path}")
+            logger.info(f"Loaded relation model from {resolved_rel_path}")
+            print(f"STATUS: Loaded REL model from {resolved_rel_path}")
         else:
-            logger.warning("Relation model not found in any expected location, using base BERT model")
-            logger.warning(f"Searched paths: {possible_rel_paths}")
+            logger.warning("REL model path not provided or missing; using base BERT model")
+            print("STATUS: REL model not found, using base BERT")
             rel_model = BertForSequenceClassification.from_pretrained("bert-base-uncased", num_labels=2)
             rel_tokenizer = BertTokenizerFast.from_pretrained("bert-base-uncased")
-        
+
         return ner_model, ner_tokenizer, rel_model, rel_tokenizer
-        
+
     except Exception as e:
         logger.error(f"Error loading models: {e}")
         return None, None, None, None
@@ -255,71 +239,57 @@ def register_components(ner_model, ner_tokenizer, rel_model, rel_tokenizer, rdf_
         logger.error(f"Error registering components: {e}")
         return False
 
+def resolve_domain_namespace(ner_model_path=None, rel_model_path=None):
+    """Build a domain RDF namespace from the domain model path (models/domains/<repo>/...)."""
+    from rdflib import Namespace
+
+    repo = None
+    for path_value in (ner_model_path, rel_model_path):
+        if not path_value:
+            continue
+        parts = os.path.abspath(path_value).replace("\\", "/").split("/")
+        if "domains" in parts:
+            idx = parts.index("domains")
+            if idx + 1 < len(parts):
+                repo = parts[idx + 1]
+                break
+
+    if repo:
+        safe = "".join(ch if (ch.isalnum() or ch in "-_") else "_" for ch in repo)
+        prefix = "lemp"
+        return Namespace(f"http://ipia.sci.am/lemp/{safe}#"), prefix, safe
+
+    return Namespace("http://ipia.sci.am/lemp/ontology#"), "lemp", "ontology"
+
+
 def load_or_create_spacy_pipeline(ner_model, ner_tokenizer, rel_model, rel_tokenizer, rdf_graph=None, namespace=None):
-    """Load saved spaCy pipeline or create it from scratch (matching notebook implementation)"""
+    """Create a spaCy pipeline wired to the provided domain BERT models (never load chess pipeline)."""
     try:
         import spacy
         from rdflib import Graph, Namespace
-        
-        # Try multiple possible paths for the saved pipeline
-        pipeline_dir = None
-        possible_pipeline_paths = [
-            "./notebook/chess_spacy_pipeline",  # From project root
-            "./chess_spacy_pipeline",  # Current directory
-            "../notebook/chess_spacy_pipeline",  # From webapp/ontapp
-        ]
-        
-        for path in possible_pipeline_paths:
-            if os.path.exists(path):
-                pipeline_dir = os.path.abspath(path)
-                logger.info(f"Found pipeline at: {pipeline_dir}")
-                break
-        
-        if pipeline_dir is None:
-            pipeline_dir = "./chess_spacy_pipeline"  # Default fallback
-        
-        # Try to load saved pipeline first
-        if os.path.exists(pipeline_dir):
-            logger.info(f"Attempting to load saved pipeline from {pipeline_dir}")
-            try:
-                # Register components first (required before loading)
-                if not register_components(ner_model, ner_tokenizer, rel_model, rel_tokenizer, rdf_graph, namespace):
-                    raise Exception("Failed to register components")
-                
-                nlp = spacy.load(pipeline_dir)
-                logger.info(f"Loaded saved pipeline with components: {nlp.pipe_names}")
-                return nlp
-            except Exception as e:
-                logger.warning(f"Failed to load saved pipeline: {e}. Creating from scratch...")
-        
-        # Create pipeline from scratch (matching notebook create_chess_pipeline function)
-        logger.info("Creating pipeline from scratch...")
-        
-        # Setup RDF graph if not provided
+
+        logger.info("Creating domain spaCy pipeline from scratch...")
+
         if rdf_graph is None or namespace is None:
-            namespace = Namespace("http://ipia.sci.am/lemp/chess#")
+            namespace = Namespace("http://ipia.sci.am/lemp/ontology#")
             rdf_graph = Graph()
-            rdf_graph.bind("chess", namespace)
-        
-        # Register components
+            rdf_graph.bind("lemp", namespace)
+
         if not register_components(ner_model, ner_tokenizer, rel_model, rel_tokenizer, rdf_graph, namespace):
             raise Exception("Failed to register components")
-        
-        # Load the base spaCy pipeline
-        nlp = spacy.load("en_core_web_sm")
 
-        # Add custom components
+        nlp = spacy.load("en_core_web_sm")
         nlp.add_pipe("bert_ner", last=True)
         nlp.add_pipe("bert_rel", last=True)
-        
+
         logger.info("Pipeline created successfully")
         return nlp
-        
+
     except Exception as e:
         logger.error(f"Error loading/creating spaCy pipeline: {e}")
         return None
 
-def text_to_rdf(text, output_file):
+def text_to_rdf(text, output_file, ner_model_path=None, rel_model_path=None):
     """Convert text to RDF triples and save to file"""
     try:
         from rdflib import Graph, Namespace, URIRef, RDF
@@ -330,8 +300,11 @@ def text_to_rdf(text, output_file):
             return False, "Failed to setup environment"
         
         print("STATUS: Loading BERT models...")
+        if ner_model_path or rel_model_path:
+            print(f"STATUS: Domain NER path: {ner_model_path}")
+            print(f"STATUS: Domain REL path: {rel_model_path}")
         # Load models
-        ner_model, ner_tokenizer, rel_model, rel_tokenizer = load_models()
+        ner_model, ner_tokenizer, rel_model, rel_tokenizer = load_models(ner_model_path, rel_model_path)
         if ner_model is None:
             return False, "Failed to load models"
         else:
@@ -343,13 +316,11 @@ def text_to_rdf(text, output_file):
                 print("STATUS: Models loaded")
         
         print("STATUS: Loading or creating spaCy pipeline...")
-        # Setup RDF graph and namespace (matching notebook)
-        from rdflib import Graph, Namespace
-        namespace = Namespace("http://ipia.sci.am/lemp/chess#")
+        namespace, ns_prefix, domain_name = resolve_domain_namespace(ner_model_path, rel_model_path)
         rdf_graph = Graph()
-        rdf_graph.bind("chess", namespace)
-        
-        # Load or create spaCy pipeline (matching notebook implementation)
+        rdf_graph.bind(ns_prefix, namespace)
+        print(f"STATUS: Using domain RDF namespace for '{domain_name}'")
+
         nlp = load_or_create_spacy_pipeline(ner_model, ner_tokenizer, rel_model, rel_tokenizer, rdf_graph, namespace)
         if nlp is None:
             return False, "Failed to load/create spaCy pipeline"
@@ -382,23 +353,25 @@ def text_to_rdf(text, output_file):
             
             print("STATUS: Creating RDF output...")
             # Create enhanced RDF output with entities
+            escaped = text.replace("\\", "\\\\").replace('"', '\\"')
             rdf_output = f"""@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix chess: <http://ipia.sci.am/lemp/chess#> .
+@prefix {ns_prefix}: <{str(namespace)}> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 
 # Text processing result
-chess:text rdf:type rdfs:Resource ;
-    rdfs:label "{text}" .
+{ns_prefix}:text rdf:type rdfs:Resource ;
+    rdfs:label "{escaped}" .
 
 # Extracted entities
 """
             
             # Add entity triples
             for i, entity in enumerate(entities):
-                entity_uri = f"chess:entity_{i}"
+                entity_uri = f"{ns_prefix}:entity_{i}"
+                entity_text = entity['text'].replace("\\", "\\\\").replace('"', '\\"')
                 rdf_output += f"{entity_uri} rdf:type rdfs:Resource ;\n"
-                rdf_output += f"    rdfs:label \"{entity['text']}\" ;\n"
+                rdf_output += f"    rdfs:label \"{entity_text}\" ;\n"
                 rdf_output += f"    rdfs:comment \"Entity of type {entity['label']}\" .\n\n"
             
             print("STATUS: Saving RDF to file...")
@@ -479,8 +452,8 @@ chess:text rdf:type rdfs:Resource ;
 
 def main():
     """Main function for command line usage"""
-    if len(sys.argv) != 3:
-        print("Usage: python text_to_rdf_processor.py <input_text> <output_file>")
+    if len(sys.argv) < 3:
+        print("Usage: python text_to_rdf_processor.py <input_text> <output_file> [ner_model_path] [rel_model_path]")
         sys.exit(1)
 
     # Debug marker - create a file to show script was executed
@@ -492,8 +465,10 @@ def main():
     
     input_text = sys.argv[1]
     output_file = sys.argv[2]
+    ner_model_path = sys.argv[3] if len(sys.argv) > 3 else None
+    rel_model_path = sys.argv[4] if len(sys.argv) > 4 else None
     
-    success, result = text_to_rdf(input_text, output_file)
+    success, result = text_to_rdf(input_text, output_file, ner_model_path, rel_model_path)
     
     if success:
         print(json.dumps(result, indent=2))

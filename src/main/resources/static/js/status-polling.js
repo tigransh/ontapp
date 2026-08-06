@@ -41,16 +41,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 // Update status elements
                 const statusStep = statusDiv.querySelector('.status-step');
-                const statusOutput = statusDiv.querySelector('.status-output');
                 const duration = statusDiv.querySelector('.duration');
 
                 if (statusStep) statusStep.textContent = 'Starting processing...';
-                if (statusOutput) statusOutput.textContent = 'Initializing Python environment...';
                 if (duration) duration.textContent = '0s';
 
                 ensureLogContainer(statusDiv, chunkId);
                 resetLog(chunkId);
-                appendStep(chunkId, 'Initializing Python environment...');
+                renderStepLog(chunkId, ['Initializing Python environment...']);
             } else {
                 console.log('Status div not found for chunk:', chunkId, '- creating dynamically');
                 // Create status div dynamically if it doesn't exist
@@ -59,7 +57,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     console.log('Dynamic status div created for chunk:', chunkId);
                     ensureLogContainer(statusDiv, chunkId);
                     resetLog(chunkId);
-                    appendStep(chunkId, 'Initializing Python environment...');
+                    renderStepLog(chunkId, ['Initializing Python environment...']);
                 }
             }
 
@@ -146,25 +144,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     // Update status div
                     if (statusDiv) {
                         const statusStep = statusDiv.querySelector('.status-step');
-                        const statusOutput = statusDiv.querySelector('.status-output');
                         const duration = statusDiv.querySelector('.duration');
 
                         if (statusStep) statusStep.textContent = data.currentStep || 'Processing...';
-                        if (statusOutput) statusOutput.textContent = data.pythonOutput || 'Working...';
                         if (duration) duration.textContent = data.duration || '0s';
 
-                        // Append step to log if it changed
-                        if (data.currentStep) {
-                            if (lastStepByChunk.get(chunkId) !== data.currentStep) {
-                                appendStep(chunkId, data.currentStep);
-                                lastStepByChunk.set(chunkId, data.currentStep);
-                            }
-                        }
-
-                        // Parse and append any new STATUS lines from pythonOutput
-                        if (data.pythonOutput) {
-                            extractAndAppendStatusLines(chunkId, data.pythonOutput);
-                        }
+                        // Show full history of passed steps as a log
+                        syncStepLogFromStatus(chunkId, data);
                     }
 
                     // Continue polling (debounced per chunk)
@@ -197,30 +183,19 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
                         
                         const statusStep = statusDiv.querySelector('.status-step');
-                        const statusOutput = statusDiv.querySelector('.status-output');
                         const duration = statusDiv.querySelector('.duration');
 
                         if (statusStep) {
                             statusStep.textContent = 'Processing completed successfully!';
                             console.log('Status step updated to:', statusStep.textContent);
                         }
-                        if (statusOutput) {
-                            statusOutput.textContent = data.pythonOutput || 'Processing finished';
-                            console.log('Status output updated to:', statusOutput.textContent);
-                        }
                         if (duration) {
                             duration.textContent = data.duration || '0s';
                             console.log('Duration updated to:', duration.textContent);
                         }
 
-                        // Ensure log container exists and append final step
-                        ensureLogContainer(statusDiv, chunkId);
-                        appendStep(chunkId, 'Processing completed successfully');
-
-                        // Also parse any remaining STATUS lines from pythonOutput
-                        if (data.pythonOutput) {
-                            extractAndAppendStatusLines(chunkId, data.pythonOutput);
-                        }
+                        // Render complete step history
+                        syncStepLogFromStatus(chunkId, data);
                         
                         // Show the RDF results section
                         // Try multiple ways to find the element
@@ -242,6 +217,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         if (dynamicRdfResults) {
                             dynamicRdfResults.style.display = 'block';
                             console.log('Dynamic RDF results section shown for chunk:', chunkId);
+                            updateProcessingStats(dynamicRdfResults, data);
                             
                             // Ensure buttons are visible and have correct data attributes
                             const addToOntologyBtn = dynamicRdfResults.querySelector('.add-to-ontology-btn');
@@ -309,12 +285,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     // Show error
                     if (statusDiv) {
                         const statusStep = statusDiv.querySelector('.status-step');
-                        const statusOutput = statusDiv.querySelector('.status-output');
 
                         if (statusStep) statusStep.textContent = 'Processing Failed';
-                        if (statusOutput) statusOutput.textContent = data.pythonOutput || 'An error occurred';
-                        ensureLogContainer(statusDiv, chunkId);
-                        appendStep(chunkId, `Error: ${data.pythonOutput || 'An error occurred'}`);
+                        syncStepLogFromStatus(chunkId, data);
+                        if (!data.steps || data.steps.length === 0) {
+                            appendStep(chunkId, `Error: ${data.pythonOutput || data.error || 'An error occurred'}`);
+                        }
                     }
 
                     resetButton(chunkId);
@@ -371,20 +347,19 @@ document.addEventListener('DOMContentLoaded', function () {
         
         statusDiv.innerHTML = `
             <div class="alert alert-info mb-2">
-                <div class="d-flex align-items-center">
+                <div class="d-flex align-items-center mb-2">
                     <div class="spinner-border spinner-border-sm me-2" role="status">
                         <span class="visually-hidden">Processing...</span>
                     </div>
                     <div class="flex-grow-1">
                         <div class="fw-bold status-step">Starting processing...</div>
-                        <div class="small text-muted status-output">Initializing Python environment...</div>
                         <div class="small text-muted status-duration">Duration: <span class="duration">0s</span></div>
                     </div>
                 </div>
-            </div>
-            <div class="status-log card card-body py-2">
-                <div class="fw-bold mb-1">Steps</div>
-                <ul class="list-unstyled small mb-0"></ul>
+                <div class="status-log">
+                    <div class="fw-bold small mb-1">Processing log</div>
+                    <ul class="list-unstyled small mb-0 status-log-list"></ul>
+                </div>
             </div>
         `;
         
@@ -396,13 +371,23 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function ensureLogContainer(statusDiv, chunkId) {
-        let log = statusDiv.querySelector('.status-log ul');
+        let log = statusDiv.querySelector('.status-log-list') || statusDiv.querySelector('.status-log ul');
         if (!log) {
+            const alertDiv = statusDiv.querySelector('.alert') || statusDiv;
             const wrapper = document.createElement('div');
-            wrapper.className = 'status-log card card-body py-2';
-            wrapper.innerHTML = '<div class="fw-bold mb-1">Steps</div><ul class="list-unstyled small mb-0"></ul>';
-            statusDiv.appendChild(wrapper);
+            wrapper.className = 'status-log';
+            wrapper.innerHTML = '<div class="fw-bold small mb-1">Processing log</div><ul class="list-unstyled small mb-0 status-log-list"></ul>';
+            alertDiv.appendChild(wrapper);
             log = wrapper.querySelector('ul');
+        }
+        const wrapper = log.closest('.status-log');
+        if (wrapper) {
+            wrapper.style.maxHeight = '220px';
+            wrapper.style.overflowY = 'auto';
+            wrapper.style.background = 'rgba(255,255,255,0.55)';
+            wrapper.style.borderRadius = '0.375rem';
+            wrapper.style.padding = '0.5rem 0.75rem';
+            wrapper.style.marginTop = '0.5rem';
         }
         if (!stepLogsByChunk.has(chunkId)) {
             stepLogsByChunk.set(chunkId, []);
@@ -416,50 +401,147 @@ document.addEventListener('DOMContentLoaded', function () {
         lastStepByChunk.delete(chunkId);
         const statusDiv = document.getElementById(`status-${chunkId}`);
         if (statusDiv) {
-            const log = statusDiv.querySelector('.status-log ul');
+            const log = statusDiv.querySelector('.status-log-list') || statusDiv.querySelector('.status-log ul');
             if (log) {
                 log.innerHTML = '';
             }
         }
     }
 
-    function appendStep(chunkId, step) {
+    function syncStepLogFromStatus(chunkId, data) {
+        const steps = Array.isArray(data.steps) ? data.steps.slice() : [];
+        if (data.currentStep && (steps.length === 0 || steps[steps.length - 1] !== data.currentStep)) {
+            steps.push(data.currentStep);
+        }
+        if (data.pythonOutput) {
+            extractStatusLines(data.pythonOutput).forEach(msg => {
+                if (!steps.includes(msg)) {
+                    steps.push(msg);
+                }
+            });
+        }
+        renderStepLog(chunkId, steps);
+    }
+
+    function renderStepLog(chunkId, steps) {
         const statusDiv = document.getElementById(`status-${chunkId}`);
         if (!statusDiv) return;
         const log = ensureLogContainer(statusDiv, chunkId);
-        const steps = stepLogsByChunk.get(chunkId) || [];
-        steps.push(step);
-        stepLogsByChunk.set(chunkId, steps);
+        const normalized = (steps || []).filter(Boolean);
+        stepLogsByChunk.set(chunkId, normalized);
+        stepSeenByChunk.set(chunkId, new Set(normalized));
+        if (normalized.length > 0) {
+            lastStepByChunk.set(chunkId, normalized[normalized.length - 1]);
+        }
 
-        const li = document.createElement('li');
-        const ts = new Date().toLocaleTimeString();
-        li.textContent = `[${ts}] ${step}`;
-        log.appendChild(li);
-        // Auto-scroll to bottom if overflowed
-        const parent = log.parentElement;
-        if (parent && parent.scrollHeight > parent.clientHeight) {
+        log.innerHTML = '';
+        normalized.forEach((step, index) => {
+            const li = document.createElement('li');
+            li.className = 'd-flex align-items-start mb-1';
+            const isLatest = index === normalized.length - 1;
+            li.innerHTML = `
+                <i class="fas ${isLatest ? 'fa-spinner fa-spin text-primary' : 'fa-check text-success'} me-2 mt-1"></i>
+                <span class="${isLatest ? 'fw-semibold' : 'text-muted'}">${escapeHtml(step)}</span>
+            `;
+            // After completion, stop spinning the last icon
+            if (statusDiv.querySelector('.spinner-border')?.style.display === 'none' ||
+                statusDiv.querySelector('.alert-success')) {
+                const icon = li.querySelector('i');
+                if (icon) {
+                    icon.className = 'fas fa-check text-success me-2 mt-1';
+                }
+                const text = li.querySelector('span');
+                if (text) {
+                    text.className = 'text-muted';
+                }
+            }
+            log.appendChild(li);
+        });
+
+        const parent = log.closest('.status-log');
+        if (parent) {
             parent.scrollTop = parent.scrollHeight;
         }
     }
 
-    function extractAndAppendStatusLines(chunkId, pythonOutput) {
+    function appendStep(chunkId, step) {
+        if (!step) return;
+        const steps = stepLogsByChunk.get(chunkId) || [];
+        if (steps.length === 0 || steps[steps.length - 1] !== step) {
+            steps.push(step);
+        }
+        renderStepLog(chunkId, steps);
+    }
+
+    function extractStatusLines(pythonOutput) {
+        const messages = [];
         try {
-            const seen = stepSeenByChunk.get(chunkId) || new Set();
             const lines = pythonOutput.split(/\r?\n/);
             for (const line of lines) {
                 const idx = line.indexOf('STATUS: ');
                 if (idx >= 0) {
                     const msg = line.substring(idx + 8).trim();
-                    if (msg && !seen.has(msg)) {
-                        appendStep(chunkId, msg);
-                        seen.add(msg);
-                    }
+                    if (msg) messages.push(msg);
                 }
             }
-            stepSeenByChunk.set(chunkId, seen);
         } catch (e) {
             console.warn('Failed to parse STATUS lines:', e);
         }
+        return messages;
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function updateProcessingStats(container, data) {
+        if (!container || !data) return;
+
+        const conceptCount = data.conceptCount;
+        const relationCount = data.relationCount;
+        const tripleCount = data.tripleCount;
+        const hasStats = conceptCount != null || relationCount != null || tripleCount != null;
+        if (!hasStats) return;
+
+        let statsDiv = container.querySelector('.processing-stats');
+        if (!statsDiv) {
+            const alertDiv = container.querySelector('.alert') || container;
+            statsDiv = document.createElement('div');
+            statsDiv.className = 'processing-stats mb-2';
+            statsDiv.innerHTML = `
+                <span class="badge bg-primary me-1">
+                    <i class="fas fa-cube me-1"></i>
+                    <span class="concept-count">0</span> concepts
+                </span>
+                <span class="badge bg-secondary me-1">
+                    <i class="fas fa-link me-1"></i>
+                    <span class="relation-count">0</span> relations
+                </span>
+                <span class="badge bg-dark">
+                    <i class="fas fa-list me-1"></i>
+                    <span class="triple-count">0</span> triples
+                </span>
+            `;
+            const actions = alertDiv.querySelector('.d-flex.gap-2');
+            if (actions) {
+                alertDiv.insertBefore(statsDiv, actions);
+            } else {
+                alertDiv.appendChild(statsDiv);
+            }
+        }
+
+        const conceptEl = statsDiv.querySelector('.concept-count');
+        const relationEl = statsDiv.querySelector('.relation-count');
+        const tripleEl = statsDiv.querySelector('.triple-count');
+        if (conceptEl) conceptEl.textContent = conceptCount != null ? conceptCount : 0;
+        if (relationEl) relationEl.textContent = relationCount != null ? relationCount : 0;
+        if (tripleEl) tripleEl.textContent = tripleCount != null ? tripleCount : 0;
+        statsDiv.style.display = 'block';
     }
 
     // RDF View and Visualization functions
@@ -500,36 +582,189 @@ document.addEventListener('DOMContentLoaded', function () {
                 e.preventDefault();
                 e.stopPropagation();
                 const chunkId = this.getAttribute('data-chunk-id');
-                this.disabled = true;
-                const original = this.innerHTML;
-                this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Adding...';
-                fetch(`/api/knowledge-chunks/${chunkId}/add-to-ontology`, { method: 'POST' })
-                    .then(response => {
-                        if (!response.ok) {
-                            // If response is not OK, try to parse error message
-                            return response.json().then(err => {
-                                throw new Error(err.error || `HTTP ${response.status}: ${response.statusText}`);
-                            });
-                        }
-                        return response.json();
-                    })
-                    .then(resp => {
-                        if (resp.error) {
-                            alert('Error: ' + resp.error);
-                        } else {
-                            alert(resp.message || 'Added to ontology');
-                        }
-                    })
-                    .catch(err => {
-                        console.error('Add to ontology failed', err);
-                        alert('Failed to add to ontology: ' + (err.message || err));
-                    })
-                    .finally(() => {
-                        this.disabled = false;
-                        this.innerHTML = original;
-                    });
+                startAddToOntology(chunkId, this);
             });
         });
+    }
+
+    function ontologyStatusKey(chunkId) {
+        return `add-ontology-${chunkId}`;
+    }
+
+    function findAddOntologyStatusDiv(chunkId) {
+        return document.getElementById(`add-ontology-status-${chunkId}`)
+            || document.getElementById(`dynamic-add-ontology-status-${chunkId}`)
+            || document.querySelector(`.add-ontology-status[data-chunk-id="${chunkId}"]`);
+    }
+
+    function ensureAddOntologyStatusDiv(chunkId, button) {
+        let statusDiv = findAddOntologyStatusDiv(chunkId);
+        if (statusDiv) {
+            return statusDiv;
+        }
+        const host = button.closest('.alert') || button.closest('.rdf-results') || button.parentElement;
+        if (!host) return null;
+        statusDiv = document.createElement('div');
+        statusDiv.id = `add-ontology-status-${chunkId}`;
+        statusDiv.className = 'add-ontology-status mt-2';
+        statusDiv.setAttribute('data-chunk-id', chunkId);
+        statusDiv.innerHTML = `
+            <div class="alert alert-info mb-0">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="spinner-border spinner-border-sm me-2" role="status">
+                        <span class="visually-hidden">Adding...</span>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold status-step">Starting...</div>
+                        <div class="small text-muted status-duration">Duration: <span class="duration">0s</span></div>
+                    </div>
+                </div>
+                <div class="status-log">
+                    <div class="fw-bold small mb-1">Add to ontology log</div>
+                    <ul class="list-unstyled small mb-0 status-log-list"></ul>
+                </div>
+            </div>
+        `;
+        host.appendChild(statusDiv);
+        return statusDiv;
+    }
+
+    function startAddToOntology(chunkId, button) {
+        const statusKey = ontologyStatusKey(chunkId);
+        const statusDiv = ensureAddOntologyStatusDiv(chunkId, button);
+        if (!statusDiv) {
+            alert('Could not show add-to-ontology status panel');
+            return;
+        }
+
+        statusDiv.style.display = 'block';
+        const alertDiv = statusDiv.querySelector('.alert');
+        if (alertDiv) {
+            alertDiv.classList.remove('alert-success', 'alert-danger');
+            alertDiv.classList.add('alert-info');
+        }
+        const spinner = statusDiv.querySelector('.spinner-border');
+        if (spinner) spinner.style.display = '';
+        const statusStep = statusDiv.querySelector('.status-step');
+        if (statusStep) statusStep.textContent = 'Starting add to ontology...';
+        const duration = statusDiv.querySelector('.duration');
+        if (duration) duration.textContent = '0s';
+
+        // Reuse the process-log helpers with the ontology status key as the "chunkId"
+        resetLog(statusKey);
+        // Point helpers at this status div by temporarily aliasing its id
+        const originalId = statusDiv.id;
+        statusDiv.id = `status-${statusKey}`;
+        renderStepLog(statusKey, ['Starting add to ontology...']);
+
+        button.disabled = true;
+        const original = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Adding...';
+
+        inFlightPolls.set(statusKey, true);
+        pollOntologyStatus(statusKey, statusDiv, originalId);
+
+        fetch(`/api/knowledge-chunks/${chunkId}/add-to-ontology`, { method: 'POST' })
+            .then(response => response.json().then(body => ({ ok: response.ok, body })))
+            .then(({ ok, body }) => {
+                // Final poll sync; status service already has completed/failed steps
+                return fetch(`/knowledge-chunk-status/${statusKey}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        finishAddOntologyUi(statusKey, statusDiv, originalId, data, ok, body);
+                    })
+                    .catch(() => {
+                        finishAddOntologyUi(statusKey, statusDiv, originalId, {
+                            status: ok ? 'completed' : 'error',
+                            currentStep: ok ? (body.message || 'Added to ontology') : (body.error || 'Failed'),
+                            steps: ok
+                                ? ['Starting add to ontology...', body.message || 'Added to ontology']
+                                : ['Starting add to ontology...', body.error || 'Failed']
+                        }, ok, body);
+                    });
+            })
+            .catch(err => {
+                console.error('Add to ontology failed', err);
+                finishAddOntologyUi(statusKey, statusDiv, originalId, {
+                    status: 'error',
+                    currentStep: 'Add to ontology failed',
+                    steps: ['Starting add to ontology...', `Error: ${err.message || err}`]
+                }, false, { error: err.message || String(err) });
+            })
+            .finally(() => {
+                button.disabled = false;
+                button.innerHTML = original;
+            });
+    }
+
+    function pollOntologyStatus(statusKey, statusDiv, originalId) {
+        if (inFlightPolls.get(statusKey) === false) {
+            return;
+        }
+        fetch(`/knowledge-chunk-status/${statusKey}`)
+            .then(response => response.json())
+            .then(data => {
+                if (!data || data.error) {
+                    scheduleOntologyPoll(statusKey, statusDiv, originalId);
+                    return;
+                }
+                const previousId = statusDiv.id;
+                statusDiv.id = `status-${statusKey}`;
+                const statusStep = statusDiv.querySelector('.status-step');
+                const duration = statusDiv.querySelector('.duration');
+                if (statusStep) statusStep.textContent = data.currentStep || 'Working...';
+                if (duration) duration.textContent = data.duration || data.formattedDuration || '0s';
+                syncStepLogFromStatus(statusKey, data);
+                statusDiv.id = previousId;
+
+                const statusValue = (data.status || '').toString().toLowerCase();
+                if (statusValue === 'completed' || statusValue === 'error') {
+                    inFlightPolls.set(statusKey, false);
+                    return;
+                }
+                scheduleOntologyPoll(statusKey, statusDiv, originalId);
+            })
+            .catch(() => scheduleOntologyPoll(statusKey, statusDiv, originalId));
+    }
+
+    function scheduleOntologyPoll(statusKey, statusDiv, originalId) {
+        if (inFlightPolls.get(statusKey) === false) return;
+        if (pollTimers.has(statusKey)) {
+            clearTimeout(pollTimers.get(statusKey));
+        }
+        const t = setTimeout(() => pollOntologyStatus(statusKey, statusDiv, originalId), 500);
+        pollTimers.set(statusKey, t);
+    }
+
+    function finishAddOntologyUi(statusKey, statusDiv, originalId, data, ok, body) {
+        inFlightPolls.set(statusKey, false);
+        if (pollTimers.has(statusKey)) {
+            clearTimeout(pollTimers.get(statusKey));
+            pollTimers.delete(statusKey);
+        }
+
+        statusDiv.id = `status-${statusKey}`;
+        syncStepLogFromStatus(statusKey, data || {});
+        statusDiv.id = originalId;
+
+        const spinner = statusDiv.querySelector('.spinner-border');
+        if (spinner) spinner.style.display = 'none';
+        const alertDiv = statusDiv.querySelector('.alert');
+        if (alertDiv) {
+            alertDiv.classList.remove('alert-info');
+            alertDiv.classList.add(ok ? 'alert-success' : 'alert-danger');
+        }
+        const statusStep = statusDiv.querySelector('.status-step');
+        if (statusStep) {
+            statusStep.textContent = ok
+                ? (body && body.message ? body.message : 'Added to ontology successfully')
+                : (body && body.error ? body.error : 'Add to ontology failed');
+        }
+        // Re-render checks without spinner on latest step
+        statusDiv.id = `status-${statusKey}`;
+        const steps = stepLogsByChunk.get(statusKey) || [];
+        renderStepLog(statusKey, steps);
+        statusDiv.id = originalId;
     }
     
     function viewRdfContent(chunkId, chunkTitle) {
@@ -756,6 +991,276 @@ document.addEventListener('DOMContentLoaded', function () {
     
     // Initialize modal buttons
     initializeModalButtons();
+
+    // Create New Database: progress + refresh list
+    initializeCreateRepositoryForm();
+
+    function createRepoStatusId(name) {
+        const safe = String(name || 'unknown').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+        return `create-repo-${safe}`;
+    }
+
+    function initializeCreateRepositoryForm() {
+        const form = document.getElementById('create-repository-form');
+        if (!form) return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('create-repository-name');
+            const button = document.getElementById('create-repository-btn');
+            const statusDiv = document.getElementById('create-repo-status');
+            if (!nameInput || !button || !statusDiv) return;
+
+            const name = (nameInput.value || '').trim();
+            if (!name || !/^[a-zA-Z0-9_-]+$/.test(name)) {
+                alert('Database names can contain letters, numbers, underscores, and hyphens only.');
+                return;
+            }
+
+            const statusKey = createRepoStatusId(name);
+            const originalId = statusDiv.id || 'create-repo-status';
+            const originalButtonHtml = button.innerHTML;
+
+            statusDiv.style.display = 'block';
+            const alertDiv = statusDiv.querySelector('.alert');
+            if (alertDiv) {
+                alertDiv.classList.remove('alert-success', 'alert-danger');
+                alertDiv.classList.add('alert-info');
+            }
+            const spinner = statusDiv.querySelector('.spinner-border');
+            if (spinner) spinner.style.display = '';
+            const statusStep = statusDiv.querySelector('.status-step');
+            if (statusStep) statusStep.textContent = 'Starting database creation...';
+            const duration = statusDiv.querySelector('.duration');
+            if (duration) duration.textContent = '0s';
+
+            resetLog(statusKey);
+            statusDiv.id = `status-${statusKey}`;
+            renderStepLog(statusKey, ['Starting database creation...']);
+            statusDiv.id = originalId;
+
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Creating...';
+            nameInput.disabled = true;
+
+            inFlightPolls.set(statusKey, true);
+            pollCreateRepoStatus(statusKey, statusDiv, originalId);
+
+            fetch(`/api/sparql/repositories?name=${encodeURIComponent(name)}`, { method: 'POST' })
+                .then(response => response.json().then(body => ({ ok: response.ok, status: response.status, body })))
+                .then(({ ok, body }) => {
+                    const id = (body && body.statusId) || statusKey;
+                    if (!ok) {
+                        finishCreateRepoUi(id, statusDiv, originalId, {
+                            status: 'error',
+                            currentStep: (body && body.error) || 'Failed to start creation',
+                            steps: ['Starting database creation...', (body && body.error) || 'Failed to start creation']
+                        }, false, body);
+                        return;
+                    }
+                    // Keep polling until status service reports completed/error
+                    return waitForCreateRepoCompletion(id, statusDiv, originalId)
+                        .then(data => {
+                            const success = (data.status || '').toString().toLowerCase() === 'completed';
+                            finishCreateRepoUi(id, statusDiv, originalId, data, success, {
+                                message: success
+                                    ? `Repository '${name}' created successfully`
+                                    : (data.error || data.currentStep || 'Creation failed'),
+                                error: success ? null : (data.error || data.currentStep || 'Creation failed'),
+                                repository: name
+                            });
+                            if (success) {
+                                nameInput.value = '';
+                                refreshRepositoryList(name);
+                            }
+                        });
+                })
+                .catch(err => {
+                    console.error('Create repository failed', err);
+                    finishCreateRepoUi(statusKey, statusDiv, originalId, {
+                        status: 'error',
+                        currentStep: 'Create database failed',
+                        steps: ['Starting database creation...', `Error: ${err.message || err}`]
+                    }, false, { error: err.message || String(err) });
+                })
+                .finally(() => {
+                    button.disabled = false;
+                    button.innerHTML = originalButtonHtml;
+                    nameInput.disabled = false;
+                });
+        });
+    }
+
+    function pollCreateRepoStatus(statusKey, statusDiv, originalId) {
+        if (inFlightPolls.get(statusKey) === false) {
+            return;
+        }
+        fetch(`/knowledge-chunk-status/${statusKey}`)
+            .then(response => response.json())
+            .then(data => {
+                if (!data || data.error) {
+                    scheduleCreateRepoPoll(statusKey, statusDiv, originalId);
+                    return;
+                }
+                const previousId = statusDiv.id;
+                statusDiv.id = `status-${statusKey}`;
+                const statusStep = statusDiv.querySelector('.status-step');
+                const duration = statusDiv.querySelector('.duration');
+                if (statusStep) statusStep.textContent = data.currentStep || 'Working...';
+                if (duration) duration.textContent = data.duration || data.formattedDuration || '0s';
+                syncStepLogFromStatus(statusKey, data);
+                statusDiv.id = previousId;
+
+                const statusValue = (data.status || '').toString().toLowerCase();
+                if (statusValue === 'completed' || statusValue === 'error') {
+                    inFlightPolls.set(statusKey, false);
+                    return;
+                }
+                scheduleCreateRepoPoll(statusKey, statusDiv, originalId);
+            })
+            .catch(() => scheduleCreateRepoPoll(statusKey, statusDiv, originalId));
+    }
+
+    function scheduleCreateRepoPoll(statusKey, statusDiv, originalId) {
+        if (inFlightPolls.get(statusKey) === false) return;
+        if (pollTimers.has(statusKey)) {
+            clearTimeout(pollTimers.get(statusKey));
+        }
+        const t = setTimeout(() => pollCreateRepoStatus(statusKey, statusDiv, originalId), 500);
+        pollTimers.set(statusKey, t);
+    }
+
+    function waitForCreateRepoCompletion(statusKey, statusDiv, originalId) {
+        return new Promise((resolve) => {
+            const check = () => {
+                fetch(`/knowledge-chunk-status/${statusKey}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data || data.error) {
+                            setTimeout(check, 500);
+                            return;
+                        }
+                        const previousId = statusDiv.id;
+                        statusDiv.id = `status-${statusKey}`;
+                        const statusStep = statusDiv.querySelector('.status-step');
+                        const duration = statusDiv.querySelector('.duration');
+                        if (statusStep) statusStep.textContent = data.currentStep || 'Working...';
+                        if (duration) duration.textContent = data.duration || data.formattedDuration || '0s';
+                        syncStepLogFromStatus(statusKey, data);
+                        statusDiv.id = previousId;
+
+                        const statusValue = (data.status || '').toString().toLowerCase();
+                        if (statusValue === 'completed' || statusValue === 'error') {
+                            inFlightPolls.set(statusKey, false);
+                            resolve(data);
+                            return;
+                        }
+                        if (inFlightPolls.get(statusKey) !== false) {
+                            // parallel pollCreateRepoStatus may already be running
+                        }
+                        setTimeout(check, 500);
+                    })
+                    .catch(() => setTimeout(check, 500));
+            };
+            check();
+        });
+    }
+
+    function finishCreateRepoUi(statusKey, statusDiv, originalId, data, ok, body) {
+        inFlightPolls.set(statusKey, false);
+        if (pollTimers.has(statusKey)) {
+            clearTimeout(pollTimers.get(statusKey));
+            pollTimers.delete(statusKey);
+        }
+
+        statusDiv.id = `status-${statusKey}`;
+        syncStepLogFromStatus(statusKey, data || {});
+        statusDiv.id = originalId;
+
+        const spinner = statusDiv.querySelector('.spinner-border');
+        if (spinner) spinner.style.display = 'none';
+        const alertDiv = statusDiv.querySelector('.alert');
+        if (alertDiv) {
+            alertDiv.classList.remove('alert-info');
+            alertDiv.classList.add(ok ? 'alert-success' : 'alert-danger');
+        }
+        const statusStep = statusDiv.querySelector('.status-step');
+        if (statusStep) {
+            statusStep.textContent = ok
+                ? (body && body.message ? body.message : 'Database created successfully')
+                : (body && body.error ? body.error : 'Database creation failed');
+        }
+        statusDiv.id = `status-${statusKey}`;
+        const steps = stepLogsByChunk.get(statusKey) || [];
+        renderStepLog(statusKey, steps);
+        statusDiv.id = originalId;
+    }
+
+    function refreshRepositoryList(createdName) {
+        const list = document.getElementById('repository-list');
+        const empty = document.getElementById('repository-list-empty');
+        if (!list) return;
+
+        const current = list.getAttribute('data-current-repository') || '';
+
+        fetch('/api/sparql/repositories')
+            .then(r => {
+                if (!r.ok) throw new Error('Failed to load repositories');
+                return r.json();
+            })
+            .then(repos => {
+                if (!Array.isArray(repos)) return;
+                list.innerHTML = '';
+                if (empty) {
+                    empty.style.display = repos.length === 0 ? '' : 'none';
+                }
+                repos.forEach(repo => {
+                    const form = document.createElement('form');
+                    form.action = '/switch-repository';
+                    form.method = 'post';
+                    form.className = 'd-inline repository-item';
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'repositoryName';
+                    input.value = repo;
+                    const button = document.createElement('button');
+                    button.type = 'submit';
+                    button.className = 'badge border-0 ' + (repo === current ? 'bg-primary' : 'bg-secondary');
+                    button.style.cursor = 'pointer';
+                    if (createdName && repo === createdName) {
+                        button.classList.add('border', 'border-warning');
+                    }
+                    const span = document.createElement('span');
+                    span.textContent = repo;
+                    button.appendChild(span);
+                    form.appendChild(input);
+                    form.appendChild(button);
+                    list.appendChild(form);
+                });
+
+                document.querySelectorAll('.repository-select').forEach(select => {
+                    const selected = select.value;
+                    const placeholder = select.querySelector('option[value=""]');
+                    select.innerHTML = '';
+                    if (placeholder) {
+                        select.appendChild(placeholder);
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = '';
+                        opt.textContent = 'Select a repository...';
+                        select.appendChild(opt);
+                    }
+                    repos.forEach(repo => {
+                        const opt = document.createElement('option');
+                        opt.value = repo;
+                        opt.textContent = repo;
+                        if (repo === selected) opt.selected = true;
+                        select.appendChild(opt);
+                    });
+                });
+            })
+            .catch(err => console.error('Failed to refresh repository list:', err));
+    }
     
     function initializeModalButtons() {
         console.log('Initializing modal buttons...');

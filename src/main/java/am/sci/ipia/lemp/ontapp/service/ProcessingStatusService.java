@@ -15,13 +15,7 @@ public class ProcessingStatusService {
     private final ConcurrentMap<String, ProcessingStatus> processingStatuses = new ConcurrentHashMap<>();
     
     public void startProcessing(String chunkId) {
-        // logger.info("=== INITIALIZING PROCESSING STATUS FOR CHUNK: {} ===", chunkId);
-        ProcessingStatus status = new ProcessingStatus(chunkId);
-        status.setStatus("processing");
-        status.setCurrentStep("Initializing Python environment...");
-        processingStatuses.put(chunkId, status);
-        // logger.info("Processing status created and stored for chunk: {}", chunkId);
-        // logger.info("Total active processing chunks: {}", processingStatuses.size());
+        startProcessing(chunkId, "Initializing Python environment...");
     }
     
     public void startProcessing(String chunkId, String initialStep) {
@@ -29,6 +23,7 @@ public class ProcessingStatusService {
         ProcessingStatus status = new ProcessingStatus(chunkId);
         status.setStatus("processing");
         status.setCurrentStep(initialStep);
+        status.appendStep(initialStep);
         processingStatuses.put(chunkId, status);
         logger.info("Processing status created and stored for chunk: {}", chunkId);
         logger.info("Total active processing chunks: {}", processingStatuses.size());
@@ -43,6 +38,7 @@ public class ProcessingStatusService {
         if (status != null) {
             String previousStep = status.getCurrentStep();
             status.setCurrentStep(step);
+            status.appendStep(step);
             if (pythonOutput != null) {
                 status.setPythonOutput(pythonOutput);
             }
@@ -60,12 +56,21 @@ public class ProcessingStatusService {
     }
     
     public void completeProcessing(String chunkId, String finalOutput) {
+        completeProcessing(chunkId, finalOutput, null, null, null);
+    }
+
+    public void completeProcessing(String chunkId, String finalOutput,
+                                   Integer conceptCount, Integer relationCount, Integer tripleCount) {
         ProcessingStatus status = processingStatuses.get(chunkId);
         if (status != null) {
             status.setStatus("completed");
             status.setCurrentStep("Processing completed successfully");
+            status.appendStep("Processing completed successfully");
             status.setPythonOutput(finalOutput);
             status.setEndTime(java.time.LocalDateTime.now());
+            status.setConceptCount(conceptCount);
+            status.setRelationCount(relationCount);
+            status.setTripleCount(tripleCount);
             
             // Calculate duration
             if (status.getStartTime() != null) {
@@ -74,6 +79,11 @@ public class ProcessingStatusService {
                 logger.info("=== COMPLETED PROCESSING FOR CHUNK: {} (Duration: {}s) ===", chunkId, duration);
             } else {
                 logger.info("=== COMPLETED PROCESSING FOR CHUNK: {} ===", chunkId);
+            }
+
+            if (conceptCount != null || relationCount != null || tripleCount != null) {
+                logger.info("Processing stats for chunk {}: concepts={}, relations={}, triples={}",
+                        chunkId, conceptCount, relationCount, tripleCount);
             }
             
             logger.info("Final output length: {} characters", finalOutput != null ? finalOutput.length() : 0);
@@ -87,6 +97,7 @@ public class ProcessingStatusService {
         if (status != null) {
             status.setStatus("error");
             status.setCurrentStep("Processing failed");
+            status.appendStep("Processing failed" + (errorMessage != null ? ": " + errorMessage : ""));
             status.setErrorMessage(errorMessage);
             status.setEndTime(java.time.LocalDateTime.now());
             

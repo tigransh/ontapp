@@ -30,17 +30,20 @@ public class GraphService {
     private String currentRepository;
 
     private final RestTemplate restTemplate = new RestTemplate();
+    private final DomainModelService domainModelService;
 
     public GraphService(
             @Value("${allegrograph.host:localhost}") String host,
             @Value("${allegrograph.port:10035}") int port,
             @Value("${allegrograph.username:test}") String username,
             @Value("${allegrograph.password:xyzzy}") String password,
-            @Value("${allegrograph.repository:lemp2}") String repository) {
+            @Value("${allegrograph.repository:lemp2}") String repository,
+            DomainModelService domainModelService) {
         this.host = host;
         this.port = port;
         this.username = username;
         this.password = password;
+        this.domainModelService = domainModelService;
         logger.info("Initializing currentRepository with default value: {}", repository);
         this.currentRepository = repository;
     }
@@ -93,9 +96,19 @@ public class GraphService {
         }
     }
 
+    @FunctionalInterface
+    public interface StepCallback {
+        void onStep(String step);
+    }
+
     public boolean createRepository(String repositoryName) {
+        return createRepository(repositoryName, null);
+    }
+
+    public boolean createRepository(String repositoryName, StepCallback stepCallback) {
         logger.debug("Creating repository: {}", repositoryName);
         try {
+            notifyStep(stepCallback, "Creating AllegroGraph repository '" + repositoryName + "'...");
             String url = String.format("http://%s:%d/repositories/%s", host, port, repositoryName);
 
             HttpHeaders headers = createAuthHeaders();
@@ -110,11 +123,36 @@ public class GraphService {
                 url, HttpMethod.PUT, request, String.class);
 
             logger.debug("Repository creation response: {}", response.getStatusCode());
-            return response.getStatusCode().is2xxSuccessful();
+            boolean created = response.getStatusCode().is2xxSuccessful();
+            if (created) {
+                notifyStep(stepCallback, "AllegroGraph repository created");
+                notifyStep(stepCallback, "Initializing fresh NER/REL models (this may take a while)...");
+                // Always provision brand-new base-BERT models for a new repository (never reuse chess seeds).
+                boolean modelsReady = domainModelService.provisionFreshDomainModels(
+                        repositoryName,
+                        stepCallback == null ? null : stepCallback::onStep);
+                if (modelsReady) {
+                    notifyStep(stepCallback, "Domain NER/REL models ready");
+                } else {
+                    notifyStep(stepCallback, "Warning: domain NER/REL models were not fully provisioned");
+                    logger.warn("Repository '{}' created, but domain NER/REL models were not fully provisioned",
+                            repositoryName);
+                }
+            } else {
+                notifyStep(stepCallback, "AllegroGraph rejected repository creation (" + response.getStatusCode() + ")");
+            }
+            return created;
 
         } catch (Exception e) {
             logger.error("Error creating repository {}: {}", repositoryName, e.getMessage());
+            notifyStep(stepCallback, "Error: " + e.getMessage());
             return false;
+        }
+    }
+
+    private void notifyStep(StepCallback stepCallback, String step) {
+        if (stepCallback != null && step != null) {
+            stepCallback.onStep(step);
         }
     }
 

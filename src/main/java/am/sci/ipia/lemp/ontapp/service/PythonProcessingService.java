@@ -1,7 +1,10 @@
 package am.sci.ipia.lemp.ontapp.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ClassPathResource;
@@ -11,7 +14,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class PythonProcessingService {
@@ -27,38 +34,66 @@ public class PythonProcessingService {
     
     private static final String TEXT_TO_RDF_SCRIPT_PATH = "python/text_to_rdf_processor.py";
     private static final String RDF_TO_BERT_SCRIPT_PATH = "python/rdf_to_bert_processor.py";
-    private static final String OUTPUT_DIR = "generated_rdf";
     private static final int TIMEOUT_SECONDS = 300; // 5 minutes timeout
+
+    private final Path generatedRdfDir;
+    private final Path tempDir;
+    private final Path workingDir;
+    private final String runPythonScript;
+    private final DomainModelService domainModelService;
+    private final GraphService graphService;
+
+    public PythonProcessingService(
+            @Value("${lemp.paths.generated-rdf:webapp/ontapp/generated_rdf}") String generatedRdfDir,
+            @Value("${lemp.paths.temp:webapp/ontapp/temp}") String tempDir,
+            @Value("${lemp.paths.working-dir:../..}") String workingDir,
+            @Value("${lemp.paths.run-python-script:webapp/ontapp/run_python.sh}") String runPythonScript,
+            DomainModelService domainModelService,
+            GraphService graphService) {
+        this.workingDir = Paths.get(workingDir).toAbsolutePath().normalize();
+        this.generatedRdfDir = resolveAgainstWorkingDir(generatedRdfDir);
+        this.tempDir = resolveAgainstWorkingDir(tempDir);
+        this.runPythonScript = runPythonScript;
+        this.domainModelService = domainModelService;
+        this.graphService = graphService;
+    }
+
+    private Path resolveAgainstWorkingDir(String pathValue) {
+        Path path = Paths.get(pathValue);
+        if (path.isAbsolute()) {
+            return path.normalize();
+        }
+        return workingDir.resolve(path).normalize();
+    }
     
     /**
      * Process text through the text-to-RDF Python pipeline
      */
     public ProcessingResult processTextToRdf(String text) {
-        return processTextToRdf(text, null);
+        return processTextToRdf(text, null, null);
+    }
+
+    public ProcessingResult processTextToRdf(String text, StatusCallback statusCallback) {
+        return processTextToRdf(text, statusCallback, null);
     }
 
     /**
-     * Process text through the text-to-RDF Python pipeline with real-time status updates
+     * Process text through the text-to-RDF Python pipeline with real-time status updates.
+     * When repository is set, domain-specific NER/REL models for that repo are used.
      */
-    public ProcessingResult processTextToRdf(String text, StatusCallback statusCallback) {
+    public ProcessingResult processTextToRdf(String text, StatusCallback statusCallback, String repository) {
         logger.info("=== STARTING TEXT-TO-RDF PROCESSING ===");
         logger.info("Input text: {}", text.substring(0, Math.min(100, text.length())));
         logger.info("Text length: {} characters", text.length());
+        logger.info("Repository/domain: {}", repository);
         
         try {
             logger.info("Step 1: Setting up output directory structure");
-            // Create output directory if it doesn't exist
-            Path outputDir = Paths.get(OUTPUT_DIR);
-            if (!Files.exists(outputDir)) {
-                Files.createDirectories(outputDir);
-                logger.info("Created output directory: {}", outputDir);
-            } else {
-                logger.info("Output directory already exists: {}", outputDir);
-            }
+            Path outputDir = ensureDirectory(generatedRdfDir);
+            logger.info("Using generated RDF directory: {}", outputDir.toAbsolutePath());
             
             logger.info("Step 2: Preparing input text file");
-            // Create temporary file for input text
-            Path tempFile = Files.createTempFile("knowledge_chunk_", ".txt");
+            Path tempFile = createTempFile("knowledge_chunk_", ".txt");
             Files.write(tempFile, text.getBytes("UTF-8"));
             logger.info("Created temporary input file: {} with {} characters", tempFile, text.length());
             
@@ -77,59 +112,58 @@ public class PythonProcessingService {
             }
             
             // Create a temporary file for the script to ensure it's executable
-            Path tempScriptFile = Files.createTempFile("text_to_rdf_processor_", ".py");
+            Path tempScriptFile = createTempFile("text_to_rdf_processor_", ".py");
             try (InputStream in = scriptResource.getInputStream()) {
                 Files.copy(in, tempScriptFile, StandardCopyOption.REPLACE_EXISTING);
             }
             logger.info("Python script copied to temporary file: {}", tempScriptFile);
-            
-            logger.info("Step 5: Building shell script command");
-            // Use a simple shell script wrapper instead of direct python execution
-            String shellScriptPath = System.getProperty("user.dir") + "/run_python.sh";
-            ProcessBuilder processBuilder = new ProcessBuilder(
-                "/bin/bash",
-                shellScriptPath,
-                text,
-                outputFile.toString()
-            );
-            
-            // Set working directory to the project root (where notebook folder is)
-            // Try to find project root by looking for notebook directory
-            File workingDir = new File(".");
-            File notebookDir = new File(workingDir, "notebook");
-            if (!notebookDir.exists()) {
-                // Try going up one level (from webapp/ontapp to project root)
-                File parentDir = workingDir.getParentFile();
-                if (parentDir != null) {
-                    File parentNotebookDir = new File(parentDir, "notebook");
-                    if (parentNotebookDir.exists()) {
-                        workingDir = parentDir;
-                        logger.info("Found notebook directory at parent level, using: {}", workingDir.getAbsolutePath());
-                    }
-                }
-                // Try going up two levels (from webapp/ontapp/target to project root)
-                if (parentDir != null) {
-                    File grandParentDir = parentDir.getParentFile();
-                    if (grandParentDir != null) {
-                        File grandParentNotebookDir = new File(grandParentDir, "notebook");
-                        if (grandParentNotebookDir.exists()) {
-                            workingDir = grandParentDir;
-                            logger.info("Found notebook directory at grandparent level, using: {}", workingDir.getAbsolutePath());
-                        }
-                    }
-                }
+
+            String domain = resolveDomain(repository);
+            String nerModelPath = null;
+            String relModelPath = null;
+            if (domain != null) {
+                domainModelService.ensureDomainModels(domain);
+                nerModelPath = domainModelService.getNerModelPath(domain).toAbsolutePath().toString();
+                relModelPath = domainModelService.getRelModelPath(domain).toAbsolutePath().toString();
+                logger.info("Using domain models for '{}': ner={}, rel={}", domain, nerModelPath, relModelPath);
             } else {
-                logger.info("Found notebook directory at current level: {}", notebookDir.getAbsolutePath());
+                logger.warn("No repository/domain available; domain NER/REL models will not be used");
             }
             
-            processBuilder.directory(workingDir);
+            logger.info("Step 5: Building Python command");
+            File processWorkingDir = resolveWorkingDir();
+            List<String> command = new ArrayList<>();
+            Path shellScriptPath = resolveRunPythonScript(processWorkingDir);
+            if (Files.exists(shellScriptPath)) {
+                command.add("/bin/bash");
+                command.add(shellScriptPath.toString());
+                command.add(tempScriptFile.toAbsolutePath().toString());
+                command.add(text);
+                command.add(outputFile.toString());
+            } else {
+                command.add("conda");
+                command.add("run");
+                command.add("-n");
+                command.add("lemp");
+                command.add("python");
+                command.add(tempScriptFile.toAbsolutePath().toString());
+                command.add(text);
+                command.add(outputFile.toString());
+            }
+            if (nerModelPath != null && relModelPath != null) {
+                command.add(nerModelPath);
+                command.add(relModelPath);
+            }
+            ProcessBuilder processBuilder = new ProcessBuilder(command);
+            
+            processBuilder.directory(processWorkingDir);
             
             // Redirect error stream to output stream
             processBuilder.redirectErrorStream(true);
             
             logger.info("Step 6: Executing Python script");
             logger.info("Command: {}", String.join(" ", processBuilder.command()));
-            logger.info("Working directory: {}", workingDir.getAbsolutePath());
+            logger.info("Working directory: {}", processWorkingDir.getAbsolutePath());
             
             // Start the process
             Process process = processBuilder.start();
@@ -225,14 +259,10 @@ public class PythonProcessingService {
         logger.info("Processing RDF to BERT: {}", rdfContent.substring(0, Math.min(100, rdfContent.length())));
         
         try {
-            // Create output directory if it doesn't exist
-            Path outputDir = Paths.get(OUTPUT_DIR);
-            if (!Files.exists(outputDir)) {
-                Files.createDirectories(outputDir);
-            }
+            Path outputDir = ensureDirectory(generatedRdfDir);
             
             // Create temporary file for RDF content
-            Path tempFile = Files.createTempFile("rdf_input_", ".ttl");
+            Path tempFile = createTempFile("rdf_input_", ".ttl");
             Files.write(tempFile, rdfContent.getBytes("UTF-8"));
             
             // Create output file path
@@ -246,7 +276,7 @@ public class PythonProcessingService {
             }
             
             // Create a temporary file for the script to ensure it's executable
-            Path tempScriptFile = Files.createTempFile("rdf_to_bert_processor_", ".py");
+            Path tempScriptFile = createTempFile("rdf_to_bert_processor_", ".py");
             try (InputStream in = scriptResource.getInputStream()) {
                 Files.copy(in, tempScriptFile, StandardCopyOption.REPLACE_EXISTING);
             }
@@ -259,31 +289,7 @@ public class PythonProcessingService {
                 outputFile.toString()
             );
             
-            // Set working directory to the project root (where notebook folder is)
-            // Try to find project root by looking for notebook directory
-            File workingDir = new File(".");
-            File notebookDir = new File(workingDir, "notebook");
-            if (!notebookDir.exists()) {
-                // Try going up one level (from webapp/ontapp to project root)
-                File parentDir = workingDir.getParentFile();
-                if (parentDir != null) {
-                    File parentNotebookDir = new File(parentDir, "notebook");
-                    if (parentNotebookDir.exists()) {
-                        workingDir = parentDir;
-                    }
-                }
-                // Try going up two levels (from webapp/ontapp/target to project root)
-                if (parentDir != null) {
-                    File grandParentDir = parentDir.getParentFile();
-                    if (grandParentDir != null) {
-                        File grandParentNotebookDir = new File(grandParentDir, "notebook");
-                        if (grandParentNotebookDir.exists()) {
-                            workingDir = grandParentDir;
-                        }
-                    }
-                }
-            }
-            processBuilder.directory(workingDir);
+            processBuilder.directory(resolveWorkingDir());
             
             // Redirect error stream to output stream
             processBuilder.redirectErrorStream(true);
@@ -411,6 +417,74 @@ public class PythonProcessingService {
         }
     }
     
+    private String resolveDomain(String repository) {
+        if (repository != null && !repository.isBlank()) {
+            return repository.trim();
+        }
+        try {
+            String current = graphService.getCurrentRepository();
+            if (current != null && !current.isBlank()) {
+                logger.info("No chunk repository set; falling back to current AllegroGraph repository '{}'", current);
+                return current.trim();
+            }
+        } catch (Exception e) {
+            logger.warn("Could not resolve current repository for domain models: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    private Path ensureDirectory(Path directory) throws IOException {
+        if (!Files.exists(directory)) {
+            Files.createDirectories(directory);
+            logger.info("Created directory: {}", directory.toAbsolutePath());
+        }
+        return directory;
+    }
+
+    private Path createTempFile(String prefix, String suffix) throws IOException {
+        Path directory = ensureDirectory(tempDir);
+        return Files.createTempFile(directory, prefix, suffix);
+    }
+
+    private File resolveWorkingDir() {
+        File configured = workingDir.toFile();
+        if (configured.exists()) {
+            return configured;
+        }
+        // Fall back to discovering a directory that contains notebook/
+        File candidate = new File(".");
+        File notebookDir = new File(candidate, "notebook");
+        if (!notebookDir.exists()) {
+            File parentDir = candidate.getParentFile();
+            if (parentDir != null) {
+                if (new File(parentDir, "notebook").exists()) {
+                    return parentDir;
+                }
+                File grandParentDir = parentDir.getParentFile();
+                if (grandParentDir != null && new File(grandParentDir, "notebook").exists()) {
+                    return grandParentDir;
+                }
+            }
+        }
+        return candidate;
+    }
+
+    private Path resolveRunPythonScript(File processWorkingDir) {
+        Path configured = Paths.get(runPythonScript);
+        if (configured.isAbsolute() && Files.exists(configured)) {
+            return configured;
+        }
+        Path fromWorkingDir = processWorkingDir.toPath().resolve(runPythonScript);
+        if (Files.exists(fromWorkingDir)) {
+            return fromWorkingDir;
+        }
+        Path fromUserDir = Paths.get(System.getProperty("user.dir")).resolve(runPythonScript);
+        if (Files.exists(fromUserDir)) {
+            return fromUserDir;
+        }
+        return fromWorkingDir;
+    }
+
     /**
      * Get RDF content from a file path
      */
@@ -425,6 +499,72 @@ public class PythonProcessingService {
             logger.error("Error reading RDF content from file: {}", e.getMessage());
             throw new RuntimeException("Error reading RDF content: " + e.getMessage());
         }
+    }
+
+    /**
+     * Extract concept/relation/triple counts from Python stdout (JSON result and/or STATUS lines).
+     */
+    public ProcessingStats extractProcessingStats(String pythonOutput) {
+        if (pythonOutput == null || pythonOutput.isBlank()) {
+            return ProcessingStats.empty();
+        }
+
+        // Prefer STATUS lines (always emitted); fall back to the final JSON payload.
+        ProcessingStats fromStatus = extractStatsFromStatusLines(pythonOutput);
+        if (!fromStatus.isEmpty()) {
+            return fromStatus;
+        }
+        return extractStatsFromJson(pythonOutput);
+    }
+
+    private ProcessingStats extractStatsFromJson(String pythonOutput) {
+        ObjectMapper mapper = new ObjectMapper();
+        int searchFrom = pythonOutput.length();
+        while (searchFrom > 0) {
+            int brace = pythonOutput.lastIndexOf('{', searchFrom - 1);
+            if (brace < 0) {
+                break;
+            }
+            String candidate = pythonOutput.substring(brace).trim();
+            try {
+                JsonNode root = mapper.readTree(candidate);
+                if (root != null && (root.has("entities") || root.has("relations") || root.has("triple_count"))) {
+                    int concepts = root.has("entities") && root.get("entities").isArray()
+                            ? root.get("entities").size() : 0;
+                    int relations = root.has("relations") && root.get("relations").isArray()
+                            ? root.get("relations").size() : 0;
+                    int triples = root.has("triple_count") ? root.get("triple_count").asInt(0) : 0;
+                    return new ProcessingStats(concepts, relations, triples);
+                }
+            } catch (Exception ignored) {
+                // keep scanning earlier '{' candidates
+            }
+            searchFrom = brace;
+        }
+        return ProcessingStats.empty();
+    }
+
+    private ProcessingStats extractStatsFromStatusLines(String pythonOutput) {
+        Integer concepts = matchInt(pythonOutput, Pattern.compile("Found\\s+(\\d+)\\s+entities", Pattern.CASE_INSENSITIVE));
+        Integer relations = matchInt(pythonOutput, Pattern.compile("Found\\s+(\\d+)\\s+relations", Pattern.CASE_INSENSITIVE));
+        Integer triples = matchInt(pythonOutput, Pattern.compile("RDF triple count:\\s*(\\d+)", Pattern.CASE_INSENSITIVE));
+        if (concepts == null && relations == null && triples == null) {
+            return ProcessingStats.empty();
+        }
+        return new ProcessingStats(
+                concepts != null ? concepts : 0,
+                relations != null ? relations : 0,
+                triples != null ? triples : 0
+        );
+    }
+
+    private Integer matchInt(String text, Pattern pattern) {
+        Matcher matcher = pattern.matcher(text);
+        Integer last = null;
+        while (matcher.find()) {
+            last = Integer.parseInt(matcher.group(1));
+        }
+        return last;
     }
 
     /**
@@ -461,6 +601,38 @@ public class PythonProcessingService {
         
         public String getMessage() {
             return message;
+        }
+    }
+
+    public static class ProcessingStats {
+        private final int conceptCount;
+        private final int relationCount;
+        private final int tripleCount;
+
+        public ProcessingStats(int conceptCount, int relationCount, int tripleCount) {
+            this.conceptCount = conceptCount;
+            this.relationCount = relationCount;
+            this.tripleCount = tripleCount;
+        }
+
+        public static ProcessingStats empty() {
+            return new ProcessingStats(0, 0, 0);
+        }
+
+        public boolean isEmpty() {
+            return conceptCount == 0 && relationCount == 0 && tripleCount == 0;
+        }
+
+        public int getConceptCount() {
+            return conceptCount;
+        }
+
+        public int getRelationCount() {
+            return relationCount;
+        }
+
+        public int getTripleCount() {
+            return tripleCount;
         }
     }
 }

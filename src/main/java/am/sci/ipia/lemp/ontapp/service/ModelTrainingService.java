@@ -25,17 +25,17 @@ public class ModelTrainingService {
 
     private static final Logger logger = LoggerFactory.getLogger(ModelTrainingService.class);
 
-    @Value("${model.ner.path:./notebook/chess-bert-ner}")
-    private String nerModelPath;
+    @Value("${model.base:bert-base-uncased}")
+    private String baseModel;
 
-    @Value("${model.rel.path:./notebook/chess-bert-rel}")
-    private String relModelPath;
+    @Value("${lemp.paths.training-data:notebook/training_data}")
+    private String trainingDataDirectory;
 
-    @Value("${model.ner.baseline.path:./notebook/chess-bert-ner-baseline}")
-    private String nerBaselinePath;
+    @Value("${lemp.paths.temp:webapp/ontapp/temp}")
+    private String tempDirectory;
 
-    @Value("${model.rel.baseline.path:./notebook/chess-bert-rel-baseline}")
-    private String relBaselinePath;
+    @Value("${lemp.paths.working-dir:../..}")
+    private String workingDirectory;
 
     @Value("${allegrograph.host:localhost}")
     private String allegroGraphHost;
@@ -55,6 +55,9 @@ public class ModelTrainingService {
     @Autowired
     private ProcessingStatusService processingStatusService;
 
+    @Autowired
+    private DomainModelService domainModelService;
+
     private static final String NER_FINE_TUNING_SCRIPT = "python/ner_model_fine_tuning.py";
     private static final String REL_FINE_TUNING_SCRIPT = "python/rel_model_fine_tuning.py";
     private static final int TRAINING_TIMEOUT_SECONDS = 3600; // 1 hour timeout
@@ -67,15 +70,24 @@ public class ModelTrainingService {
     }
 
     /**
-     * Get status information for NER model
+     * Get status information for the shared initial NER model.
      */
     public Map<String, Object> getNerModelStatus() {
+        return getNerModelStatus(null);
+    }
+
+    /**
+     * Get NER model status for a repository domain, or the shared initial model when repository is null.
+     */
+    public Map<String, Object> getNerModelStatus(String repository) {
         Map<String, Object> status = new HashMap<>();
         
         try {
-            File modelDir = new File(nerModelPath);
-            File baselineDir = new File(nerBaselinePath);
+            File modelDir = resolveNerModelDir(repository);
+            File baselineDir = resolveNerBaselineDir(repository);
             
+            status.put("repository", repository);
+            status.put("baseModel", baseModel);
             status.put("exists", modelDir.exists() && modelDir.isDirectory());
             status.put("baselineExists", baselineDir.exists() && baselineDir.isDirectory());
             
@@ -91,7 +103,7 @@ public class ModelTrainingService {
             }
             
             status.put("modelType", "BERT-based Named Entity Recognition");
-            status.put("labels", new String[]{"O", "B-Piece", "I-Piece", "B-Action", "I-Action", "B-MoveType", "I-MoveType"});
+            status.put("labels", new String[]{"O", "B-Entity", "I-Entity"});
             
         } catch (Exception e) {
             logger.error("Error getting NER model status: {}", e.getMessage());
@@ -102,15 +114,24 @@ public class ModelTrainingService {
     }
 
     /**
-     * Get status information for REL model
+     * Get status information for the shared initial REL model.
      */
     public Map<String, Object> getRelModelStatus() {
+        return getRelModelStatus(null);
+    }
+
+    /**
+     * Get REL model status for a repository domain, or the shared initial model when repository is null.
+     */
+    public Map<String, Object> getRelModelStatus(String repository) {
         Map<String, Object> status = new HashMap<>();
         
         try {
-            File modelDir = new File(relModelPath);
-            File baselineDir = new File(relBaselinePath);
+            File modelDir = resolveRelModelDir(repository);
+            File baselineDir = resolveRelBaselineDir(repository);
             
+            status.put("repository", repository);
+            status.put("baseModel", baseModel);
             status.put("exists", modelDir.exists() && modelDir.isDirectory());
             status.put("baselineExists", baselineDir.exists() && baselineDir.isDirectory());
             
@@ -126,7 +147,7 @@ public class ModelTrainingService {
             }
             
             status.put("modelType", "BERT-based Relation Extraction");
-            status.put("relations", new String[]{"no_relation", "captures", "moves"});
+            status.put("relations", new String[]{"no_relation", "related"});
             
         } catch (Exception e) {
             logger.error("Error getting REL model status: {}", e.getMessage());
@@ -135,8 +156,6 @@ public class ModelTrainingService {
         
         return status;
     }
-
-    private static final String TRAINING_DATA_DIRECTORY = "notebook/training_data";
 
     /**
      * Get training data statistics from a repository
@@ -220,7 +239,7 @@ public class ModelTrainingService {
         List<Map<String, String>> datasets = new ArrayList<>();
         try {
             File projectRoot = findProjectRoot();
-            File trainingDir = new File(projectRoot, TRAINING_DATA_DIRECTORY);
+            File trainingDir = new File(projectRoot, trainingDataDirectory);
             if (!trainingDir.exists() || !trainingDir.isDirectory()) {
                 logger.info("Training data directory not found: {}", trainingDir.getAbsolutePath());
                 return datasets;
@@ -303,7 +322,7 @@ public class ModelTrainingService {
             }
             
             // Create temporary script file
-            Path tempScriptFile = Files.createTempFile("ner_fine_tuning_", ".py");
+            Path tempScriptFile = createTempFile("ner_fine_tuning_", ".py");
             try (InputStream in = scriptResource.getInputStream()) {
                 Files.copy(in, tempScriptFile, StandardCopyOption.REPLACE_EXISTING);
             }
@@ -313,15 +332,16 @@ public class ModelTrainingService {
             
             // Set working directory first
             File workingDir = findProjectRoot();
-            
-            // Convert relative paths to absolute paths based on working directory
-            File outputDirFile = new File(workingDir, nerModelPath);
-            File baselineDirFile = new File(workingDir, nerBaselinePath);
+
+            // Fine-tune into the repository's domain NER folder
+            domainModelService.ensureDomainModels(repositoryName);
+            File outputDirFile = resolveNerModelDir(repositoryName);
+            File baselineDirFile = resolveNerBaselineDir(repositoryName);
             String outputDir = outputDirFile.getAbsolutePath();
             String baselineDir = baselineDirFile.getAbsolutePath();
             
-            logger.info("NER Model output directory (absolute): {}", outputDir);
-            logger.info("NER Model baseline directory (absolute): {}", baselineDir);
+            logger.info("NER Model output directory (domain): {}", outputDir);
+            logger.info("NER Model baseline directory (domain): {}", baselineDir);
             
             ProcessBuilder processBuilder = new ProcessBuilder(
                 condaPythonPath,
@@ -537,7 +557,7 @@ public class ModelTrainingService {
             }
             
             // Create temporary script file
-            Path tempScriptFile = Files.createTempFile("rel_fine_tuning_", ".py");
+            Path tempScriptFile = createTempFile("rel_fine_tuning_", ".py");
             try (InputStream in = scriptResource.getInputStream()) {
                 Files.copy(in, tempScriptFile, StandardCopyOption.REPLACE_EXISTING);
             }
@@ -547,15 +567,16 @@ public class ModelTrainingService {
             
             // Set working directory first
             File workingDir = findProjectRoot();
-            
-            // Convert relative paths to absolute paths based on working directory
-            File outputDirFile = new File(workingDir, relModelPath);
-            File baselineDirFile = new File(workingDir, relBaselinePath);
+
+            // Fine-tune into the repository's domain REL folder
+            domainModelService.ensureDomainModels(repositoryName);
+            File outputDirFile = resolveRelModelDir(repositoryName);
+            File baselineDirFile = resolveRelBaselineDir(repositoryName);
             String outputDir = outputDirFile.getAbsolutePath();
             String baselineDir = baselineDirFile.getAbsolutePath();
             
-            logger.info("REL Model output directory (absolute): {}", outputDir);
-            logger.info("REL Model baseline directory (absolute): {}", baselineDir);
+            logger.info("REL Model output directory (domain): {}", outputDir);
+            logger.info("REL Model baseline directory (domain): {}", baselineDir);
             
             ProcessBuilder processBuilder = new ProcessBuilder(
                 condaPythonPath,
@@ -766,9 +787,13 @@ public class ModelTrainingService {
     }
 
     /**
-     * Find project root directory by looking for notebook folder
+     * Resolve project working directory from config, with notebook/ discovery fallback.
      */
     private File findProjectRoot() {
+        File configured = new File(workingDirectory);
+        if (configured.exists()) {
+            return configured;
+        }
         File workingDir = new File(".");
         File notebookDir = new File(workingDir, "notebook");
         if (!notebookDir.exists()) {
@@ -788,6 +813,53 @@ public class ModelTrainingService {
             }
         }
         return workingDir;
+    }
+
+    private Path createTempFile(String prefix, String suffix) throws IOException {
+        Path directory = resolvePath(tempDirectory);
+        if (!Files.exists(directory)) {
+            Files.createDirectories(directory);
+        }
+        return Files.createTempFile(directory, prefix, suffix);
+    }
+
+    private Path resolvePath(String pathValue) {
+        Path path = Paths.get(pathValue);
+        if (path.isAbsolute()) {
+            return path.normalize();
+        }
+        return findProjectRoot().toPath().resolve(path).normalize();
+    }
+
+    private File resolveNerModelDir(String repository) {
+        if (repository != null && !repository.isBlank()) {
+            return domainModelService.getNerModelPath(repository).toFile();
+        }
+        // No global chess seed anymore; status without a repo refers to configured base model id.
+        File placeholder = resolvePath("models/base-bert-ner").toFile();
+        return placeholder;
+    }
+
+    private File resolveRelModelDir(String repository) {
+        if (repository != null && !repository.isBlank()) {
+            return domainModelService.getRelModelPath(repository).toFile();
+        }
+        File placeholder = resolvePath("models/base-bert-rel").toFile();
+        return placeholder;
+    }
+
+    private File resolveNerBaselineDir(String repository) {
+        if (repository != null && !repository.isBlank()) {
+            return domainModelService.getNerBaselinePath(repository).toFile();
+        }
+        return resolvePath("models/base-bert-ner").toFile();
+    }
+
+    private File resolveRelBaselineDir(String repository) {
+        if (repository != null && !repository.isBlank()) {
+            return domainModelService.getRelBaselinePath(repository).toFile();
+        }
+        return resolvePath("models/base-bert-rel").toFile();
     }
 
     private String getLastModified(File dir) {

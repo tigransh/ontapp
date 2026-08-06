@@ -2,6 +2,7 @@ package am.sci.ipia.lemp.ontapp.api;
 
 import am.sci.ipia.lemp.ontapp.model.SparqlQuery;
 import am.sci.ipia.lemp.ontapp.service.GraphService;
+import am.sci.ipia.lemp.ontapp.service.ProcessingStatusService;
 import am.sci.ipia.lemp.ontapp.service.SparqlService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/api/sparql")
@@ -28,6 +30,9 @@ public class SparqlApiController {
 
     @Autowired
     private GraphService graphService;
+
+    @Autowired
+    private ProcessingStatusService processingStatusService;
 
     @GetMapping
     @Operation(summary = "Get all SPARQL queries", description = "Retrieve all saved SPARQL queries")
@@ -161,25 +166,78 @@ public class SparqlApiController {
     }
 
     @PostMapping("/repositories")
-    @Operation(summary = "Create a new repository", description = "Create a new AllegroGraph repository")
+    @Operation(summary = "Create a new repository",
+            description = "Start creating a new AllegroGraph repository and domain models asynchronously")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Repository created successfully"),
+            @ApiResponse(responseCode = "202", description = "Repository creation started"),
             @ApiResponse(responseCode = "400", description = "Repository already exists or invalid name"),
+            @ApiResponse(responseCode = "409", description = "Repository creation already in progress"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<Void> createRepository(
+    public ResponseEntity<Map<String, Object>> createRepository(
             @Parameter(description = "Repository name", required = true)
             @RequestParam String name) {
+        String statusId = createRepoStatusId(name);
         try {
-            boolean created = graphService.createRepository(name);
-            if (created) {
-                return ResponseEntity.status(HttpStatus.CREATED).build();
-            } else {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+            if (name == null || name.isBlank() || !name.matches("[a-zA-Z0-9_-]+")) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("error", "Invalid repository name", "statusId", statusId));
             }
+            String repoName = name.trim();
+            statusId = createRepoStatusId(repoName);
+
+            if (processingStatusService.isProcessing(statusId)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "Repository creation already in progress", "statusId", statusId));
+            }
+
+            List<String> existing = graphService.listRepositories();
+            if (existing != null && existing.contains(repoName)) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("error", "Repository '" + repoName + "' already exists", "statusId", statusId));
+            }
+
+            final String finalStatusId = statusId;
+            processingStatusService.startProcessing(finalStatusId, "Validating repository name...");
+            processingStatusService.updateStep(finalStatusId, "Starting creation of '" + repoName + "'...", null);
+
+            CompletableFuture.runAsync(() -> {
+                try {
+                    boolean created = graphService.createRepository(repoName, step ->
+                            processingStatusService.updateStep(finalStatusId, step, null));
+                    if (created) {
+                        processingStatusService.completeProcessing(finalStatusId,
+                                "Repository '" + repoName + "' created successfully");
+                    } else {
+                        processingStatusService.failProcessing(finalStatusId,
+                                "Failed to create repository '" + repoName + "'");
+                    }
+                } catch (Exception e) {
+                    processingStatusService.failProcessing(finalStatusId,
+                            e.getMessage() != null ? e.getMessage() : "Unknown error");
+                }
+            });
+
+            return ResponseEntity.status(HttpStatus.ACCEPTED)
+                    .body(Map.of(
+                            "message", "Repository creation started",
+                            "repository", repoName,
+                            "statusId", finalStatusId
+                    ));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            processingStatusService.failProcessing(statusId,
+                    e.getMessage() != null ? e.getMessage() : "Unknown error");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of(
+                            "error", e.getMessage() != null ? e.getMessage() : "Unknown error",
+                            "statusId", statusId
+                    ));
         }
+    }
+
+    private static String createRepoStatusId(String name) {
+        String safe = name == null ? "unknown" : name.trim().replaceAll("[^a-zA-Z0-9_-]", "_");
+        return "create-repo-" + safe;
     }
 
     @PostMapping("/repository/switch")

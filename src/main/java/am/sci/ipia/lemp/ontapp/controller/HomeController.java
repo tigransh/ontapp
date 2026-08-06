@@ -23,6 +23,7 @@ import org.springframework.web.client.RestTemplate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Controller
@@ -273,18 +274,18 @@ public class HomeController {
         logger.info("Creating new repository: {}", repositoryName);
 
         try {
-            // Create repository via API
+            // Create repository via API (async; UI prefers POST /api/sparql/repositories directly)
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
             HttpEntity<String> request = new HttpEntity<>("name=" + repositoryName, headers);
 
-            ResponseEntity<Void> response = restTemplate.postForEntity(
-                UrlUtils.buildEndpointUrl("sparql", "repositories"), request, Void.class);
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                UrlUtils.buildEndpointUrl("sparql", "repositories"), request, Map.class);
 
             if (response.getStatusCode().is2xxSuccessful()) {
-                logger.info("Successfully created repository: {}", repositoryName);
+                logger.info("Successfully started repository creation: {}", repositoryName);
             } else {
-                logger.error("Failed to create repository: {} - Status: {}", repositoryName, response.getStatusCode());
+                logger.error("Failed to start repository creation: {} - Status: {}", repositoryName, response.getStatusCode());
             }
         } catch (Exception e) {
             logger.error("Error creating repository via API: {}", e.getMessage());

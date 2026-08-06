@@ -1,6 +1,7 @@
 package am.sci.ipia.lemp.ontapp.controller;
 
 import am.sci.ipia.lemp.ontapp.model.ProcessingStatus;
+import am.sci.ipia.lemp.ontapp.service.DomainModelService;
 import am.sci.ipia.lemp.ontapp.service.ModelTrainingService;
 import am.sci.ipia.lemp.ontapp.service.ProcessingStatusService;
 import am.sci.ipia.lemp.ontapp.util.UrlUtils;
@@ -31,19 +32,23 @@ public class ModelsController {
     @Autowired
     private ProcessingStatusService processingStatusService;
 
+    @Autowired
+    private DomainModelService domainModelService;
+
     private final RestTemplate restTemplate = new RestTemplate();
 
     @GetMapping
     public String models(Model model) {
         logger.debug("Models page requested");
 
-        // Get model statuses
+        // Base-model statuses (fresh bert-base-uncased domain models, not chess seeds)
         model.addAttribute("nerStatus", modelTrainingService.getNerModelStatus());
         model.addAttribute("relStatus", modelTrainingService.getRelModelStatus());
 
         // Get available repositories for fine-tuning
         List<String> repositories = new ArrayList<>();
         Map<String, Map<String, Object>> trainingDataStats = new HashMap<>();
+        Map<String, Map<String, Object>> domainModelStatuses = new HashMap<>();
         
         try {
             ResponseEntity<String[]> reposResponse = restTemplate.getForEntity(
@@ -53,7 +58,7 @@ public class ModelsController {
                 ? List.of(body) 
                 : new ArrayList<>();
             
-            // Get training data stats for each repository
+            // Get training data stats and domain model status for each repository
             for (String repo : repositories) {
                 try {
                     Map<String, Object> stats = modelTrainingService.getTrainingDataStats(repo);
@@ -61,6 +66,13 @@ public class ModelsController {
                 } catch (Exception e) {
                     logger.warn("Error getting training data stats for {}: {}", repo, e.getMessage());
                     trainingDataStats.put(repo, Map.of("error", e.getMessage()));
+                }
+                try {
+                    domainModelService.ensureDomainModels(repo);
+                    domainModelStatuses.put(repo, domainModelService.getDomainModelStatus(repo));
+                } catch (Exception e) {
+                    logger.warn("Error getting domain model status for {}: {}", repo, e.getMessage());
+                    domainModelStatuses.put(repo, Map.of("error", e.getMessage(), "ready", false));
                 }
             }
             
@@ -71,6 +83,7 @@ public class ModelsController {
         
         model.addAttribute("repositories", repositories);
         model.addAttribute("trainingDataStats", trainingDataStats);
+        model.addAttribute("domainModelStatuses", domainModelStatuses);
         model.addAttribute("nerTrainingDatasets", modelTrainingService.getNerTrainingDatasets());
         model.addAttribute("relTrainingDatasets", modelTrainingService.getRelTrainingDatasets());
 
