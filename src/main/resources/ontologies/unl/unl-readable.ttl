@@ -1,0 +1,105 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:   <http://purl.org/dc/terms/> .
+@prefix unl:   <http://ipia.sci.am/unl#> .
+
+#################################################################
+# UNL Human-Readable Relation Aliases
+#
+# The canonical three-letter codes in unl-core.ttl (agt, obj, plc,
+# ...) are the grounding TARGETS, but the source research paper
+# also uses longer, human-readable UNL-level names such as
+# `unl:hasAgent` and `unl:locatedIn`. This file is the resolution
+# of that mixed vocabulary: each readable name is declared as an
+# intermediate domain parent, one rdfs:subPropertyOf hop above its
+# canonical root, so that:
+#
+#   1. domain properties can subclass a readable, self-explanatory
+#      name instead of a bare three-letter code, and
+#   2. `rdfs:subPropertyOf*` closure from any domain leaf still
+#      reaches the canonical root (readable name -> root is exactly
+#      one hop), satisfying the single-canonical-root contract.
+#
+# This supersedes the ad hoc pairs previously sketched directly in
+# ontologies/unl.rdf (which incorrectly rooted `locatedIn` under a
+# relation called `plt`, a name UNL reserves for "place-to"/final
+# place, not general place -- the correct canonical root for general
+# location is `plc`, used here). ontologies/unl.rdf is retained
+# on-disk for history only and must not be extended further.
+#
+# Every readable alias below has a declared, mutual owl:inverseOf
+# partner, per the inverse-property policy in
+# docs/architecture/unl-relation-grounding.md (Rule A: `has<Noun>`
+# <-> `is<Noun>Of`; Rule B: `<verb>In` <-> `<verbNominal>Of`).
+#################################################################
+
+<http://ipia.sci.am/unl/readable>
+    a owl:Ontology ;
+    rdfs:label "UNL Human-Readable Relation Aliases"@en ;
+    rdfs:comment "Human-readable, paper-facing synonyms for canonical UNL relation codes, one rdfs:subPropertyOf hop above unl-core.ttl's roots."@en ;
+    owl:imports <http://ipia.sci.am/unl> ;
+    owl:versionIRI <http://ipia.sci.am/unl/readable/1.0.0> ;
+    owl:versionInfo "1.0.0" ;
+    dct:created "2026-08-06"^^xsd:date .
+
+#################################################################
+# agt
+#################################################################
+
+unl:hasAgent a owl:ObjectProperty ;
+    rdfs:label "has agent"@en ;
+    rdfs:comment "Readable alias for unl:agt: the subject was brought about by the object as its agent."@en ;
+    rdfs:subPropertyOf unl:agt ;
+    owl:inverseOf unl:isAgentOf .
+
+unl:isAgentOf a owl:ObjectProperty ;
+    rdfs:label "is agent of"@en ;
+    rdfs:comment "Inverse of unl:hasAgent."@en ;
+    owl:inverseOf unl:hasAgent .
+
+#################################################################
+# obj
+#################################################################
+
+unl:hasObject a owl:ObjectProperty ;
+    rdfs:label "has object"@en ;
+    rdfs:comment "Readable alias for unl:obj: the subject event/thing directly affects the object."@en ;
+    rdfs:subPropertyOf unl:obj ;
+    owl:inverseOf unl:isObjectOf .
+
+unl:isObjectOf a owl:ObjectProperty ;
+    rdfs:label "is object of"@en ;
+    rdfs:comment "Inverse of unl:hasObject."@en ;
+    owl:inverseOf unl:hasObject .
+
+#################################################################
+# plc
+#################################################################
+
+unl:locatedIn a owl:ObjectProperty ;
+    rdfs:label "located in"@en ;
+    rdfs:comment "Readable alias for unl:plc: the subject's location is given by the object."@en ;
+    rdfs:subPropertyOf unl:plc ;
+    owl:inverseOf unl:locationOf .
+
+unl:locationOf a owl:ObjectProperty ;
+    rdfs:label "location of"@en ;
+    rdfs:comment "Inverse of unl:locatedIn."@en ;
+    owl:inverseOf unl:locatedIn .
+
+#################################################################
+# seq
+#################################################################
+
+unl:precedes a owl:ObjectProperty ;
+    rdfs:label "precedes"@en ;
+    rdfs:comment "Readable alias for unl:seq: the subject comes before the object in an ordered chain."@en ;
+    rdfs:subPropertyOf unl:seq ;
+    owl:inverseOf unl:follows .
+
+unl:follows a owl:ObjectProperty ;
+    rdfs:label "follows"@en ;
+    rdfs:comment "Inverse of unl:precedes."@en ;
+    owl:inverseOf unl:precedes .

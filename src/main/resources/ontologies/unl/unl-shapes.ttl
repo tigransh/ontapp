@@ -1,0 +1,127 @@
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix unl:   <http://ipia.sci.am/unl#> .
+@prefix prov:  <http://ipia.sci.am/unl/prov#> .
+
+#################################################################
+# UNL Relation Grounding -- Structural SHACL Shapes
+#
+# Covers the parts of the semantic contract that are naturally
+# expressed as per-node structural constraints. Graph-theoretic
+# checks that SHACL core is a poor fit for (subPropertyOf* closure
+# reaching a root, cycle detection, inverse-pair mutuality, IRI
+# collision) are instead covered by
+# UnlRelationGroundingTest.java, which walks the property graph
+# directly with Jena.
+#################################################################
+
+unl:UnlRootShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf unl:relationCode ;
+    sh:class owl:ObjectProperty ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:message "Every canonical UNL root must have a human-readable rdfs:label." ;
+    ] ;
+    sh:property [
+        sh:path rdfs:comment ;
+        sh:minCount 1 ;
+        sh:message "Every canonical UNL root must have an rdfs:comment definition." ;
+    ] ;
+    sh:property [
+        sh:path unl:relationCode ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "unl:relationCode must be a single string literal." ;
+    ] .
+
+unl:GroundedPropertyShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf rdfs:subPropertyOf ;
+    sh:or (
+        [ sh:property [ sh:path owl:inverseOf ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path rdf:type ; sh:hasValue owl:SymmetricProperty ] ]
+    ) ;
+    sh:message "Every property that grounds into the UNL hierarchy (i.e. declares rdfs:subPropertyOf) must have a declared owl:inverseOf partner, or be declared owl:SymmetricProperty (which is its own inverse)." .
+
+unl:GroundingAxiomShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf prov:groundingMethod ;
+    sh:class owl:Axiom ;
+    sh:property [
+        sh:path prov:groundingMethod ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( prov:Model prov:Manual prov:Imported ) ;
+        sh:message "Every reified grounding axiom must record exactly one prov:groundingMethod, one of prov:Model, prov:Manual, prov:Imported." ;
+    ] ;
+    sh:property [
+        sh:path prov:groundingReviewState ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( prov:Pending prov:Approved prov:Rejected ) ;
+        sh:message "Every reified grounding axiom must record exactly one prov:groundingReviewState, one of prov:Pending, prov:Approved, prov:Rejected." ;
+    ] ;
+    sh:property [
+        sh:path prov:groundingTimestamp ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "Every reified grounding axiom must record exactly one xsd:dateTime prov:groundingTimestamp." ;
+    ] ;
+    sh:property [
+        sh:path owl:annotatedSource ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Every reified grounding axiom must record exactly one owl:annotatedSource." ;
+    ] ;
+    sh:property [
+        sh:path owl:annotatedProperty ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( rdfs:subPropertyOf owl:inverseOf ) ;
+        sh:message "owl:annotatedProperty must be exactly one supported grounding statement property: rdfs:subPropertyOf or owl:inverseOf." ;
+    ] ;
+    sh:property [
+        sh:path owl:annotatedTarget ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Every reified grounding axiom must record exactly one owl:annotatedTarget." ;
+    ] ;
+    sh:property [
+        sh:path prov:groundingConfidence ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0.0 ;
+        sh:maxInclusive 1.0 ;
+        sh:message "prov:groundingConfidence, when present, must be a single xsd:decimal in [0.0, 1.0]." ;
+    ] .
+
+# Conditional rules are split into their own node shapes (rather than piled
+# onto unl:GroundingAxiomShape) so each rule's sh:message is unambiguous --
+# a shared subject with two sh:or constraints would leave engines free to
+# report either message for either failure.
+
+unl:ModelGroundingRequiresIdentityShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf prov:groundingMethod ;
+    sh:or (
+        [ sh:not [ sh:property [ sh:path prov:groundingMethod ; sh:hasValue prov:Model ] ] ]
+        [ sh:property [ sh:path prov:groundingModel ; sh:minCount 1 ] ;
+          sh:property [ sh:path prov:groundingModelVersion ; sh:minCount 1 ] ;
+          sh:property [ sh:path prov:groundingConfidence ; sh:minCount 1 ] ]
+    ) ;
+    sh:message "A prov:groundingMethod prov:Model axiom must also carry prov:groundingModel, prov:groundingModelVersion, and prov:groundingConfidence." .
+
+unl:NonModelGroundingRejectsConfidenceShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf prov:groundingMethod ;
+    sh:or (
+        [ sh:property [ sh:path prov:groundingMethod ; sh:hasValue prov:Model ] ]
+        [ sh:property [ sh:path prov:groundingConfidence ; sh:maxCount 0 ] ]
+    ) ;
+    sh:message "prov:groundingConfidence must not be present on a manual or imported grounding axiom (prov:groundingMethod other than prov:Model)." .

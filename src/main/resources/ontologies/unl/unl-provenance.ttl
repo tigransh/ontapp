@@ -1,0 +1,122 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:   <http://purl.org/dc/terms/> .
+@prefix prov:  <http://ipia.sci.am/unl/prov#> .
+
+#################################################################
+# UNL Relation Grounding -- Provenance Vocabulary
+#
+# These terms record HOW a grounding axiom (an
+# `<domainProperty> rdfs:subPropertyOf <unlRoot>` triple, or an
+# `owl:inverseOf` pairing) came to exist: model-produced, manually
+# authored, or imported from another source, together with model
+# identity, confidence, review state and a timestamp.
+#
+# They are deliberately kept OUT of domain instance data. A
+# knowledge-chunk triple like `chess:WhiteKnight chess:atSquare
+# chess:e5` never carries a confidence score -- the SCHEMA-LEVEL
+# grounding axiom that put chess:atSquare under unl:plc might.
+#
+# Mechanism: because plain RDF triples cannot themselves be
+# annotated, provenance is attached via OWL 2 axiom reification
+# (owl:Axiom / owl:annotatedSource / owl:annotatedProperty /
+# owl:annotatedTarget), which produces a separate reification
+# resource distinct from the schema triple it describes and from
+# any domain instance data. Example (see chess-grounding.ttl for a
+# grounded instance of this pattern):
+#
+#   chess:attacksNeighborOf rdfs:subPropertyOf chess:agentNeighborOf .
+#
+#   [] a owl:Axiom ;
+#      owl:annotatedSource   chess:attacksNeighborOf ;
+#      owl:annotatedProperty rdfs:subPropertyOf ;
+#      owl:annotatedTarget   chess:agentNeighborOf ;
+#      prov:groundingMethod  prov:Manual ;
+#      prov:groundingReviewState prov:Approved ;
+#      prov:groundingTimestamp "2026-08-06T00:00:00Z"^^xsd:dateTime .
+#
+# This keeps the queryable schema triple exactly as a reasoner
+# expects it, while the provenance record is an optional side
+# structure that grounding-review tooling (task 4) and the
+# publish/validate pipeline (task 5) can query for independently.
+#################################################################
+
+<http://ipia.sci.am/unl/prov>
+    a owl:Ontology ;
+    rdfs:label "UNL Relation Grounding Provenance Vocabulary"@en ;
+    rdfs:comment "Annotation properties and controlled vocabularies for recording the provenance of UNL relation-grounding axioms (method, model, confidence, review state, timestamp), kept separate from domain instance data via OWL axiom reification."@en ;
+    owl:versionIRI <http://ipia.sci.am/unl/prov/1.0.0> ;
+    owl:versionInfo "1.0.0" ;
+    dct:created "2026-08-06"^^xsd:date .
+
+#################################################################
+# Grounding method (controlled vocabulary)
+#################################################################
+
+prov:GroundingMethod a owl:Class ;
+    rdfs:label "Grounding method"@en ;
+    rdfs:comment "Closed vocabulary of how a grounding axiom was produced."@en ;
+    owl:oneOf ( prov:Model prov:Manual prov:Imported ) .
+
+prov:Model a prov:GroundingMethod ;
+    rdfs:label "model"@en ;
+    rdfs:comment "The grounding axiom was proposed by an automated model (see task 2's relation-grounding model)."@en .
+
+prov:Manual a prov:GroundingMethod ;
+    rdfs:label "manual"@en ;
+    rdfs:comment "The grounding axiom was authored or confirmed directly by a human curator."@en .
+
+prov:Imported a prov:GroundingMethod ;
+    rdfs:label "imported"@en ;
+    rdfs:comment "The grounding axiom was imported from an external ontology, mapping, or prior project."@en .
+
+prov:groundingMethod a owl:AnnotationProperty ;
+    rdfs:label "grounding method"@en ;
+    rdfs:comment "How the annotated grounding axiom was produced. Value must be one of prov:Model, prov:Manual, prov:Imported."@en .
+
+#################################################################
+# Review state (controlled vocabulary)
+#################################################################
+
+prov:ReviewState a owl:Class ;
+    rdfs:label "Review state"@en ;
+    rdfs:comment "Closed vocabulary of review states for a grounding axiom."@en ;
+    owl:oneOf ( prov:Pending prov:Approved prov:Rejected ) .
+
+prov:Pending a prov:ReviewState ;
+    rdfs:label "pending"@en ;
+    rdfs:comment "The grounding axiom has not yet been reviewed."@en .
+
+prov:Approved a prov:ReviewState ;
+    rdfs:label "approved"@en ;
+    rdfs:comment "The grounding axiom has been reviewed and accepted."@en .
+
+prov:Rejected a prov:ReviewState ;
+    rdfs:label "rejected"@en ;
+    rdfs:comment "The grounding axiom has been reviewed and rejected; it must not be relied upon by query or training tooling."@en .
+
+prov:groundingReviewState a owl:AnnotationProperty ;
+    rdfs:label "grounding review state"@en ;
+    rdfs:comment "The review state of the annotated grounding axiom. Value must be one of prov:Pending, prov:Approved, prov:Rejected."@en .
+
+#################################################################
+# Model identity, confidence, timestamp
+#################################################################
+
+prov:groundingModel a owl:AnnotationProperty ;
+    rdfs:label "grounding model"@en ;
+    rdfs:comment "Free-text identifier of the model that produced the grounding axiom (e.g. 'bert-relation-grounder'). Required when prov:groundingMethod is prov:Model; must be omitted otherwise."@en .
+
+prov:groundingModelVersion a owl:AnnotationProperty ;
+    rdfs:label "grounding model version"@en ;
+    rdfs:comment "Version identifier of the model named by prov:groundingModel."@en .
+
+prov:groundingConfidence a owl:AnnotationProperty ;
+    rdfs:label "grounding confidence"@en ;
+    rdfs:comment "Model confidence for the grounding axiom, as an xsd:decimal in [0.0, 1.0]. Only meaningful when prov:groundingMethod is prov:Model."@en .
+
+prov:groundingTimestamp a owl:AnnotationProperty ;
+    rdfs:label "grounding timestamp"@en ;
+    rdfs:comment "xsd:dateTime at which the grounding axiom was produced or last confirmed."@en .

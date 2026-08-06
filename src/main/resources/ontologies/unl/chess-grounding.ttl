@@ -1,0 +1,235 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:   <http://purl.org/dc/terms/> .
+@prefix unl:   <http://ipia.sci.am/unl#> .
+@prefix prov:  <http://ipia.sci.am/unl/prov#> .
+@prefix chess: <http://ipia.sci.am/lemp/chess#> .
+@prefix board: <http://ipia.sci.am/lemp/chess/board/test#> .
+
+#################################################################
+# Chess Case-Study Grounding Fixture
+#
+# Formalizes the chess neighbourhood hierarchy used as the paper's
+# worked example, replacing the earlier sketch in
+# ontologies/neighbour4_updated.rdf (kept on-disk for history only).
+# Two branches hang off a common organizational parent that is
+# ALSO directly grounded, per the paper's literal specification:
+#
+#   chess:neighborOf -> unl:hasObject -> unl:obj              (coarse, whole-hierarchy grounding)
+#     |-- chess:placeNeighborOf  -> unl:locatedIn -> unl:plc   (spatial proximity, finer root)
+#     `-- chess:agentNeighborOf  -> unl:hasAgent  -> unl:agt   (agentive interaction, finer root)
+#
+# chess:neighborOf IS rdfs:subPropertyOf unl:hasObject (task 1
+# follow-up item 1: implemented literally per the paper, approved
+# departure from the task-1-review draft that had left it
+# ungrounded). This is a deliberately coarse grounding: every
+# property in the hierarchy inherits it via rdfs:subPropertyOf*
+# closure, on top of the finer, branch-specific roots
+# (unl:plc / unl:agt) that placeNeighborOf and agentNeighborOf
+# already declare directly. See
+# docs/architecture/unl-relation-grounding.md section 3 for the
+# known semantic caveat this creates for inverse-direction
+# properties reached only through this coarse path.
+#
+# Every leaf property below has a declared owl:inverseOf partner
+# (for asymmetric properties) or an owl:SymmetricProperty
+# declaration (which is its own inverse by definition, so a
+# separate owl:inverseOf triple would be redundant, not missing).
+#################################################################
+
+<http://ipia.sci.am/lemp/chess-grounding>
+    a owl:Ontology ;
+    rdfs:label "Chess Case-Study Grounding Fixture"@en ;
+    rdfs:comment "Chess neighbourhood hierarchy grounded against the canonical UNL relation vocabulary; spatial and agentive branches distinguished, queryable through their common chess:neighborOf ancestor."@en ;
+    owl:imports <http://ipia.sci.am/unl> , <http://ipia.sci.am/unl/readable> , <http://ipia.sci.am/unl/prov> ;
+    owl:versionIRI <http://ipia.sci.am/lemp/chess-grounding/1.0.0> ;
+    owl:versionInfo "1.0.0" ;
+    dct:created "2026-08-06"^^xsd:date .
+
+chess:Piece a owl:Class ;
+    rdfs:label "Piece"@en ;
+    rdfs:comment "Any chess piece on the board. Declared here for a self-contained fixture; canonically defined in chess_initial_ontology.ttl."@en .
+
+#################################################################
+# Root (ungrounded union parent)
+#################################################################
+
+chess:neighborOf a owl:ObjectProperty , owl:SymmetricProperty , owl:IrreflexiveProperty ;
+    rdfs:label "neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf unl:hasObject ;
+    rdfs:comment "Abstract neighbour relation between two pieces, spanning both the spatial and the agentive branches. Symmetric by default; specific sub-branches narrow this. Grounded directly under unl:hasObject per the paper's literal specification -- see file header for the coarse-vs-fine-grained grounding rationale and the architecture note for the known caveat."@en .
+
+#################################################################
+# Spatial branch -> unl:locatedIn -> unl:plc
+#################################################################
+
+chess:placeNeighborOf a owl:ObjectProperty , owl:SymmetricProperty , owl:IrreflexiveProperty ;
+    rdfs:label "place neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:neighborOf , unl:locatedIn ;
+    rdfs:comment "Neighbour relations grounded in spatial proximity of piece positions. Symmetric: proximity has no direction."@en .
+
+chess:spatialNeighborOf a owl:ObjectProperty , owl:SymmetricProperty , owl:IrreflexiveProperty ;
+    rdfs:label "spatial neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:placeNeighborOf ;
+    rdfs:comment "Abstract spatial neighbourhood between two pieces based on their board coordinates."@en .
+
+chess:kingAdjacentNeighborOf a owl:ObjectProperty , owl:SymmetricProperty , owl:IrreflexiveProperty ;
+    rdfs:label "king-adjacent neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:spatialNeighborOf ;
+    rdfs:comment "Two pieces are neighbours if their squares are king-adjacent (Chebyshev distance 1). Symmetric, so this property is its own declared inverse; no separate IRI is generated (see inverse-property policy)."@en .
+
+chess:sameFileNeighborOf a owl:ObjectProperty , owl:SymmetricProperty , owl:IrreflexiveProperty ;
+    rdfs:label "same file neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:spatialNeighborOf ;
+    rdfs:comment "Pieces on the same file (column), regardless of blockers. Symmetric."@en .
+
+chess:sameDiagonalNeighborOf a owl:ObjectProperty , owl:SymmetricProperty , owl:IrreflexiveProperty ;
+    rdfs:label "same diagonal neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:spatialNeighborOf ;
+    rdfs:comment "Pieces on the same diagonal, regardless of blockers. Symmetric."@en .
+
+#################################################################
+# Agentive branch -> unl:hasAgent -> unl:agt
+#################################################################
+
+chess:agentNeighborOf a owl:ObjectProperty , owl:IrreflexiveProperty ;
+    rdfs:label "agent neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:neighborOf , unl:hasAgent ;
+    owl:inverseOf chess:agentNeighborOfBy ;
+    rdfs:comment "Neighbour relations where the subject piece acts upon the object piece (e.g. attacks, defends). Not symmetric: agentive interaction has a direction. Unlike a verb such as attacksNeighborOf, this abstract category label has no natural antonym, so its inverse follows the generic fallback suffix rule (Rule F in the architecture note): append 'By'."@en .
+
+chess:agentNeighborOfBy a owl:ObjectProperty , owl:IrreflexiveProperty ;
+    rdfs:label "agent neighbor of by"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:neighborOf , unl:isAgentOf ;
+    owl:inverseOf chess:agentNeighborOf ;
+    rdfs:comment "Inverse of chess:agentNeighborOf."@en .
+
+chess:tacticalNeighborOf a owl:ObjectProperty , owl:IrreflexiveProperty ;
+    rdfs:label "tactical neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:agentNeighborOf ;
+    owl:inverseOf chess:tacticalNeighborOfBy ;
+    rdfs:comment "Abstract tactical neighbourhood between pieces (attack, defense, capture, etc.). See chess:agentNeighborOf for the inverse-naming rationale."@en .
+
+chess:tacticalNeighborOfBy a owl:ObjectProperty , owl:IrreflexiveProperty ;
+    rdfs:label "tactical neighbor of by"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:agentNeighborOfBy ;
+    owl:inverseOf chess:tacticalNeighborOf ;
+    rdfs:comment "Inverse of chess:tacticalNeighborOf."@en .
+
+chess:attacksNeighborOf a owl:ObjectProperty , owl:AsymmetricProperty , owl:IrreflexiveProperty ;
+    rdfs:label "attacks neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:tacticalNeighborOf ;
+    owl:inverseOf chess:attackedByNeighborOf ;
+    rdfs:comment "Subject piece attacks object piece under current-position chess rules."@en .
+
+chess:attackedByNeighborOf a owl:ObjectProperty , owl:IrreflexiveProperty ;
+    rdfs:label "attacked by neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:tacticalNeighborOfBy ;
+    owl:inverseOf chess:attacksNeighborOf ;
+    rdfs:comment "Inverse of chess:attacksNeighborOf. Organizationally parented under the inverse branch chess:tacticalNeighborOfBy (not the forward chess:tacticalNeighborOf), preserving argument direction through the inverse hierarchy. Grounded as inverse-derived: reaches unl:agt only by crossing its own owl:inverseOf edge to chess:attacksNeighborOf, which is directly grounded through chess:tacticalNeighborOf -> chess:agentNeighborOf -> unl:hasAgent."@en .
+
+chess:defendsNeighborOf a owl:ObjectProperty , owl:IrreflexiveProperty ;
+    rdfs:label "defends neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:tacticalNeighborOf ;
+    owl:inverseOf chess:isDefendedByNeighborOf ;
+    rdfs:comment "Subject piece defends (protects) object piece."@en .
+
+chess:isDefendedByNeighborOf a owl:ObjectProperty , owl:IrreflexiveProperty ;
+    rdfs:label "is defended by neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:tacticalNeighborOfBy ;
+    owl:inverseOf chess:defendsNeighborOf ;
+    rdfs:comment "Inverse of chess:defendsNeighborOf. Organizationally parented under the inverse branch chess:tacticalNeighborOfBy, preserving argument direction; grounded as inverse-derived through its owl:inverseOf partner."@en .
+
+#################################################################
+# Multiple grounding example: capture is BOTH agentive (the
+# capturing piece acts) AND has an affected object (the captured
+# piece) -- two independent rdfs:subPropertyOf paths to two
+# different UNL roots, which is the legitimate use of multiple
+# inheritance this contract permits (see architecture note's valid
+# multiple-grounding example).
+#################################################################
+
+chess:capturesNeighborOf a owl:ObjectProperty , owl:AsymmetricProperty , owl:IrreflexiveProperty ;
+    rdfs:label "captures neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:attacksNeighborOf , unl:hasObject ;
+    owl:inverseOf chess:isCapturedByNeighborOf ;
+    rdfs:comment "Subject piece captures object piece: grounded both through the agentive branch (chess:attacksNeighborOf -> ... -> unl:agt, the capturing piece is the agent) and directly through unl:hasObject -> unl:obj (the captured piece is the affected object of the capture event)."@en .
+
+chess:isCapturedByNeighborOf a owl:ObjectProperty , owl:IrreflexiveProperty ;
+    rdfs:label "is captured by neighbor of"@en ;
+    rdfs:domain chess:Piece ;
+    rdfs:range chess:Piece ;
+    rdfs:subPropertyOf chess:attackedByNeighborOf , unl:isObjectOf ;
+    owl:inverseOf chess:capturesNeighborOf ;
+    rdfs:comment "Inverse of chess:capturesNeighborOf, grounded through the mirrored pair of paths."@en .
+
+#################################################################
+# Worked provenance example (OWL axiom reification; see
+# unl-provenance.ttl). Annotates the capture grounding above as a
+# manually-reviewed, approved axiom.
+#################################################################
+
+[] a owl:Axiom ;
+    owl:annotatedSource   chess:capturesNeighborOf ;
+    owl:annotatedProperty rdfs:subPropertyOf ;
+    owl:annotatedTarget   unl:hasObject ;
+    prov:groundingMethod prov:Manual ;
+    prov:groundingReviewState prov:Approved ;
+    prov:groundingTimestamp "2026-08-06T00:00:00Z"^^xsd:dateTime .
+
+[] a owl:Axiom ;
+    owl:annotatedSource   chess:agentNeighborOf ;
+    owl:annotatedProperty rdfs:subPropertyOf ;
+    owl:annotatedTarget   unl:hasAgent ;
+    prov:groundingMethod prov:Model ;
+    prov:groundingModel "bert-relation-grounder" ;
+    prov:groundingModelVersion "0.1.0" ;
+    prov:groundingConfidence "0.92"^^xsd:decimal ;
+    prov:groundingReviewState prov:Pending ;
+    prov:groundingTimestamp "2026-08-06T00:00:00Z"^^xsd:dateTime .
+
+#################################################################
+# Instance data (relation-instance queries, not only schema
+# hierarchy queries -- task 1 follow-up item 4). A minimal board
+# namespace, separate from the chess: schema namespace, exercising
+# one leaf from the spatial branch and one from the agentive branch.
+#################################################################
+
+board:WhiteKing a chess:Piece .
+board:BlackKing a chess:Piece .
+board:BlackRook a chess:Piece .
+
+board:WhiteKing chess:kingAdjacentNeighborOf board:BlackKing .
+board:BlackRook chess:attacksNeighborOf board:WhiteKing .

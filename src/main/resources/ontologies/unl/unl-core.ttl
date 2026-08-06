@@ -1,0 +1,412 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:   <http://purl.org/dc/terms/> .
+@prefix unl:   <http://ipia.sci.am/unl#> .
+
+#################################################################
+# UNL Core Relation Vocabulary
+#
+# This is the canonical, versioned inventory of UNL (Universal
+# Networking Language) relations that every domain repository in
+# this project grounds its object properties against. It supersedes
+# the ad hoc sketch in ontologies/unl.rdf (kept for history only;
+# do not extend it further).
+#
+# Design decisions (see docs/architecture/unl-relation-grounding.md
+# for the full rationale and worked examples):
+#
+#  1. Each relation is a single, flat owl:ObjectProperty keyed by its
+#     canonical three-letter UNL code (e.g. unl:agt, unl:plc). These
+#     codes are the grounding TARGETS: concrete domain properties
+#     reach one or more of them via rdfs:subPropertyOf*, optionally
+#     through intermediate domain-facing parents (see
+#     chess-grounding.ttl for a worked example).
+#
+#  2. Roots deliberately carry NO rdfs:domain / rdfs:range. UNL
+#     relations are cross-domain by design (the same unl:plc is
+#     grounded by chess, and by any future domain repository), so a
+#     domain/range restriction on the root would either be vacuous
+#     or would wrongly constrain unrelated domains. Instead, each
+#     root documents its intended argument shape with the
+#     unl:intendedArgument1 / unl:intendedArgument2 annotation
+#     properties, adapted from the UNL specification's argument
+#     definitions. Concrete rdfs:domain / rdfs:range belongs on the
+#     domain-level properties that ground into these roots.
+#
+#  3. Roots carry no owl:inverseOf. Inversion is a concern of the
+#     domain-facing, human-readable properties that ground into a
+#     root (e.g. chess:atSquare / chess:squareOccupiedBy), not of the
+#     abstract UNL case relation itself. See the inverse-property
+#     policy in the architecture note.
+#
+#  4. The inventory below (43 relations) is drawn directly from the
+#     UNL Specifications, version 1.0 (UNL Center, 1998) for the
+#     relations it defines in full (agt, cag, ptn, con, obj, cob,
+#     exp, opl, tmf, tmt, plf, plt, src, gol, met, pur, man, tim),
+#     and from the later, consolidated UNL relation set (as used by
+#     the UNL Center from v2/v3 onward, e.g. plc replacing the
+#     earlier ppl/lpl split) for the remainder. "Approximately 45"
+#     per the task brief; 43 relations are included because that is
+#     the accurate, non-padded count of well-attested UNL relations
+#     — no placeholder or invented relations are included.
+#################################################################
+
+<http://ipia.sci.am/unl>
+    a owl:Ontology ;
+    rdfs:label "UNL Core Relation Vocabulary"@en ;
+    rdfs:comment "Canonical inventory of UNL (Universal Networking Language) relations used as the grounding contract for all domain object properties across AllegroGraph repositories in this project."@en ;
+    owl:versionIRI <http://ipia.sci.am/unl/1.0.0> ;
+    owl:versionInfo "1.0.0" ;
+    dct:created "2026-08-06"^^xsd:date .
+
+#################################################################
+# Annotation properties used to document intended argument shape
+# (deliberately NOT rdfs:domain/rdfs:range -- see design note above)
+#################################################################
+
+unl:intendedArgument1 a owl:AnnotationProperty ;
+    rdfs:label "intended argument 1"@en ;
+    rdfs:comment "Free-text description of the expected kind of Argument1 (the first argument of the UNL relation), as defined by the UNL specification. Documentation only; not an OWL domain restriction."@en .
+
+unl:intendedArgument2 a owl:AnnotationProperty ;
+    rdfs:label "intended argument 2"@en ;
+    rdfs:comment "Free-text description of the expected kind of Argument2 (the second argument of the UNL relation), as defined by the UNL specification. Documentation only; not an OWL range restriction."@en .
+
+unl:relationCode a owl:AnnotationProperty ;
+    rdfs:label "UNL relation code"@en ;
+    rdfs:comment "The canonical three-letter UNL LinkLabel for this relation, as used in the UNL specification and in the source research paper. Redundant with the IRI local name; kept explicit so SPARQL/SHACL checks do not depend on IRI string-splitting."@en .
+
+#################################################################
+# Event initiators
+#################################################################
+
+unl:agt a owl:ObjectProperty ;
+    rdfs:label "agent"@en ;
+    unl:relationCode "agt" ;
+    rdfs:comment "A human or non-human, seen-as-volitional thing that has a direct role in making an event happen."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A human or non-human, seen-as-volitional thing."@en .
+
+unl:cag a owl:ObjectProperty ;
+    rdfs:label "co-agent"@en ;
+    unl:relationCode "cag" ;
+    rdfs:comment "A human or non-human, seen-as-volitional thing that initiates a different, non-focussed event alongside the agent's focussed event (e.g. 'John walked with Mary' -- Mary is cag of an implicit parallel walking event)."@en ;
+    unl:intendedArgument1 "A non-focussed event, different from the agent's focussed event."@en ;
+    unl:intendedArgument2 "A human or non-human, seen-as-volitional thing."@en .
+
+unl:ptn a owl:ObjectProperty ;
+    rdfs:label "partner"@en ;
+    unl:relationCode "ptn" ;
+    rdfs:comment "A non-focussed, human or non-human, seen-as-volitional co-initiator that jointly performs the SAME event together with the agent (as opposed to cag, which initiates an independent event)."@en ;
+    unl:intendedArgument1 "The same collaborative event initiated by the agent."@en ;
+    unl:intendedArgument2 "A human or non-human, seen-as-volitional thing."@en .
+
+unl:con a owl:ObjectProperty ;
+    rdfs:label "condition"@en ;
+    unl:relationCode "con" ;
+    rdfs:comment "An event or state that indirectly conditions, enables, or influences whether or when a focused event or state can happen (real or hypothesized), without directly initiating it the way an agent does."@en ;
+    unl:intendedArgument1 "An event or state."@en ;
+    unl:intendedArgument2 "A different event or state that conditions Argument1."@en .
+
+#################################################################
+# Affected things
+#################################################################
+
+unl:obj a owl:ObjectProperty ;
+    rdfs:label "object"@en ;
+    unl:relationCode "obj" ;
+    rdfs:comment "The (concrete or abstract) thing in focus that changes its characteristics or location as described by an event, or that a symbolic event of perception, cognition, emotion, or communication is about."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A (concrete or abstract) thing, not a place."@en .
+
+unl:cob a owl:ObjectProperty ;
+    rdfs:label "co-object"@en ;
+    unl:relationCode "cob" ;
+    rdfs:comment "A second, non-focussed thing that changes as the counterpart of the focussed object, typically in exchange situations (e.g. giving money (cob) in exchange for goods (obj))."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A (concrete or abstract) thing, not a place, distinct from obj."@en .
+
+unl:aoj a owl:ObjectProperty ;
+    rdfs:label "attribute holder"@en ;
+    unl:relationCode "aoj" ;
+    rdfs:comment "A thing that has or holds an explicitly stated attribute or characteristic (a stative counterpart of obj, used when describing a state rather than an event)."@en ;
+    unl:intendedArgument1 "A state or characteristic."@en ;
+    unl:intendedArgument2 "The (concrete or abstract) thing that holds the attribute."@en .
+
+unl:cao a owl:ObjectProperty ;
+    rdfs:label "co-attribute holder"@en ;
+    unl:relationCode "cao" ;
+    rdfs:comment "A thing that has an implicit, secondary attribute, the stative counterpart of cob."@en ;
+    unl:intendedArgument1 "A state or characteristic."@en ;
+    unl:intendedArgument2 "A (concrete or abstract) thing distinct from aoj."@en .
+
+unl:exp a owl:ObjectProperty ;
+    rdfs:label "experiencer"@en ;
+    unl:relationCode "exp" ;
+    rdfs:comment "A human or non-human, seen-as-cognitive entity that experiences, feels, or perceives a subjective or physiological event or state, or that is indirectly affected by it (e.g. as victim or beneficiary)."@en ;
+    unl:intendedArgument1 "A subjective or physiological event or state."@en ;
+    unl:intendedArgument2 "A human or non-human, seen-as-cognitive entity."@en .
+
+unl:opl a owl:ObjectProperty ;
+    rdfs:label "affected place"@en ;
+    unl:relationCode "opl" ;
+    rdfs:comment "A place, or part of the object, that is itself modified during an event (e.g. 'pat her on the shoulder' -- the shoulder is opl, distinct from ppl/plc which is merely the unaffected backdrop of an event)."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A place, or thing defining a place, that is modified by the event."@en .
+
+unl:pos a owl:ObjectProperty ;
+    rdfs:label "possessor"@en ;
+    unl:relationCode "pos" ;
+    rdfs:comment "The possessor of a thing."@en ;
+    unl:intendedArgument1 "The possessed thing."@en ;
+    unl:intendedArgument2 "The possessor."@en .
+
+unl:pof a owl:ObjectProperty ;
+    rdfs:label "part of"@en ;
+    unl:relationCode "pof" ;
+    rdfs:comment "A whole-and-part relation between two things."@en ;
+    unl:intendedArgument1 "The whole."@en ;
+    unl:intendedArgument2 "A part of the whole."@en .
+
+unl:nam a owl:ObjectProperty ;
+    rdfs:label "name"@en ;
+    unl:relationCode "nam" ;
+    rdfs:comment "The name of a thing."@en ;
+    unl:intendedArgument1 "The named thing."@en ;
+    unl:intendedArgument2 "The name."@en .
+
+unl:ben a owl:ObjectProperty ;
+    rdfs:label "beneficiary"@en ;
+    unl:relationCode "ben" ;
+    rdfs:comment "The beneficiary on whose behalf, or for whose benefit, an event happens or a thing exists."@en ;
+    unl:intendedArgument1 "An event or thing."@en ;
+    unl:intendedArgument2 "The beneficiary."@en .
+
+#################################################################
+# Spatial relations
+#################################################################
+
+unl:plc a owl:ObjectProperty ;
+    rdfs:label "place"@en ;
+    unl:relationCode "plc" ;
+    rdfs:comment "The place where an event occurs, or where a state exists, taken as a whole (an unaffected backdrop, as opposed to opl). Consolidates the earlier, separately-tracked physical (ppl) and logical/metaphorical (lpl) place relations of UNL v1.0 into a single canonical relation."@en ;
+    unl:intendedArgument1 "An event or state."@en ;
+    unl:intendedArgument2 "A place, or thing defining a place."@en .
+
+unl:plf a owl:ObjectProperty ;
+    rdfs:label "place from"@en ;
+    unl:relationCode "plf" ;
+    rdfs:comment "The specific place where an event began, or a state became true (delimits the start of an event in space, as distinct from src which delimits the initial state/characteristics of the object)."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A place, or thing defining a place, where Argument1 started."@en .
+
+unl:plt a owl:ObjectProperty ;
+    rdfs:label "place to"@en ;
+    unl:relationCode "plt" ;
+    rdfs:comment "The specific place where an event ended, or a state became false (delimits the end of an event in space, as distinct from gol which delimits the final state/characteristics of the object)."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A place, or thing defining a place, where Argument1 ended."@en .
+
+unl:via a owl:ObjectProperty ;
+    rdfs:label "route"@en ;
+    unl:relationCode "via" ;
+    rdfs:comment "An intermediate place or state passed through in the course of an event."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A place, or thing defining a place, passed through."@en .
+
+#################################################################
+# Source / goal (state and participant, non-spatial)
+#################################################################
+
+unl:src a owl:ObjectProperty ;
+    rdfs:label "initial characteristics"@en ;
+    unl:relationCode "src" ;
+    rdfs:comment "The state describing the object of an event at the event's beginning (e.g. 'the light changed from red (src) to green'). Qualitative, not spatial or temporal -- see plf/tmf for the spatial/temporal counterparts."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A state describing the obj of Argument1 at the beginning of Argument1."@en .
+
+unl:gol a owl:ObjectProperty ;
+    rdfs:label "final characteristics"@en ;
+    unl:relationCode "gol" ;
+    rdfs:comment "The state describing the object of an event at the event's end. Qualitative, not spatial or temporal -- see plt/tmt for the spatial/temporal counterparts."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "A state describing the obj of Argument1 at the end of Argument1."@en .
+
+unl:frm a owl:ObjectProperty ;
+    rdfs:label "origin"@en ;
+    unl:relationCode "frm" ;
+    rdfs:comment "The origin, or source participant, that a thing is associated with (distinct from src, which is a qualitative state rather than a participant, and from plf, which is specifically a place)."@en ;
+    unl:intendedArgument1 "A thing."@en ;
+    unl:intendedArgument2 "The origin participant associated with Argument1."@en .
+
+unl:to a owl:ObjectProperty ;
+    rdfs:label "destination"@en ;
+    unl:relationCode "to" ;
+    rdfs:comment "The destination participant that a thing is associated with (distinct from gol, which is a qualitative state rather than a participant, and from plt, which is specifically a place)."@en ;
+    unl:intendedArgument1 "A thing."@en ;
+    unl:intendedArgument2 "The destination participant associated with Argument1."@en .
+
+#################################################################
+# Temporal relations
+#################################################################
+
+unl:tim a owl:ObjectProperty ;
+    rdfs:label "time"@en ;
+    unl:relationCode "tim" ;
+    rdfs:comment "The point or interval of time at which an event or state, taken as a whole, occurs."@en ;
+    unl:intendedArgument1 "An event or state."@en ;
+    unl:intendedArgument2 "A point or interval of time."@en .
+
+unl:tmf a owl:ObjectProperty ;
+    rdfs:label "time from"@en ;
+    unl:relationCode "tmf" ;
+    rdfs:comment "The time at which an event started, or a state became true."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "The time at which Argument1 started."@en .
+
+unl:tmt a owl:ObjectProperty ;
+    rdfs:label "time to"@en ;
+    unl:relationCode "tmt" ;
+    rdfs:comment "The time at which an event ended, or a state became false."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "The time at which Argument1 ended."@en .
+
+unl:dur a owl:ObjectProperty ;
+    rdfs:label "duration"@en ;
+    unl:relationCode "dur" ;
+    rdfs:comment "The period of time over which an event occurs or a state exists."@en ;
+    unl:intendedArgument1 "An event or state."@en ;
+    unl:intendedArgument2 "A duration (period of time)."@en .
+
+unl:seq a owl:ObjectProperty ;
+    rdfs:label "sequence"@en ;
+    unl:relationCode "seq" ;
+    rdfs:comment "A prior event or state, relative to a focused event or state that follows it. Used to model ordered chains (e.g. move sequences, nearest-piece-after-sorting relations)."@en ;
+    unl:intendedArgument1 "The focused (later) event or state."@en ;
+    unl:intendedArgument2 "The prior event or state."@en .
+
+unl:coo a owl:ObjectProperty ;
+    rdfs:label "co-occurrence"@en ;
+    unl:relationCode "coo" ;
+    rdfs:comment "A simultaneous, co-occurring event or state, relative to a focused event or state."@en ;
+    unl:intendedArgument1 "The focused event or state."@en ;
+    unl:intendedArgument2 "The co-occurring event or state."@en .
+
+#################################################################
+# Manner, instrument, purpose, reason
+#################################################################
+
+unl:man a owl:ObjectProperty ;
+    rdfs:label "manner"@en ;
+    unl:relationCode "man" ;
+    rdfs:comment "The way in which an event is carried out, or a characteristic of a state, taken as a whole."@en ;
+    unl:intendedArgument1 "An event or state."@en ;
+    unl:intendedArgument2 "A state or characteristic describing how Argument1 happens."@en .
+
+unl:met a owl:ObjectProperty ;
+    rdfs:label "method"@en ;
+    unl:relationCode "met" ;
+    rdfs:comment "The method, means, or steps used to carry out an event."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "The method or means used."@en .
+
+unl:ins a owl:ObjectProperty ;
+    rdfs:label "instrument"@en ;
+    unl:relationCode "ins" ;
+    rdfs:comment "The concrete instrument used by an agent to carry out an event (a specialization of met to physical tools/instruments)."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "The instrument used."@en .
+
+unl:mod a owl:ObjectProperty ;
+    rdfs:label "modifier"@en ;
+    unl:relationCode "mod" ;
+    rdfs:comment "A general, otherwise-unclassified restrictive modifier of a focused thing. Deliberately underspecified in UNL; prefer a more specific relation whenever one applies."@en ;
+    unl:intendedArgument1 "The modified thing."@en ;
+    unl:intendedArgument2 "The modifier."@en .
+
+unl:pur a owl:ObjectProperty ;
+    rdfs:label "purpose"@en ;
+    unl:relationCode "pur" ;
+    rdfs:comment "The purpose or objective that an agent desires to attain by carrying out an event, or that a thing exists for."@en ;
+    unl:intendedArgument1 "An event or thing."@en ;
+    unl:intendedArgument2 "The purpose or objective."@en .
+
+unl:rsn a owl:ObjectProperty ;
+    rdfs:label "reason"@en ;
+    unl:relationCode "rsn" ;
+    rdfs:comment "The reason that an event or a state happens."@en ;
+    unl:intendedArgument1 "An event or state."@en ;
+    unl:intendedArgument2 "The reason."@en .
+
+unl:bas a owl:ObjectProperty ;
+    rdfs:label "basis of comparison"@en ;
+    unl:relationCode "bas" ;
+    rdfs:comment "The thing used as the basis and/or degree of a comparison."@en ;
+    unl:intendedArgument1 "The compared thing."@en ;
+    unl:intendedArgument2 "The basis of comparison."@en .
+
+#################################################################
+# Descriptive, comparative and quantitative relations
+#################################################################
+
+unl:cnt a owl:ObjectProperty ;
+    rdfs:label "content"@en ;
+    unl:relationCode "cnt" ;
+    rdfs:comment "An equivalent or reference concept; the content or topic that a thing refers to or is equivalent to."@en ;
+    unl:intendedArgument1 "The referring thing."@en ;
+    unl:intendedArgument2 "The referenced content."@en .
+
+unl:scn a owl:ObjectProperty ;
+    rdfs:label "scene"@en ;
+    unl:relationCode "scn" ;
+    rdfs:comment "The contextual scene or background situation in which an event occurs."@en ;
+    unl:intendedArgument1 "An event."@en ;
+    unl:intendedArgument2 "The scene or background situation."@en .
+
+unl:qua a owl:ObjectProperty ;
+    rdfs:label "quantity"@en ;
+    unl:relationCode "qua" ;
+    rdfs:comment "The quantity of a thing or unit."@en ;
+    unl:intendedArgument1 "The quantified thing."@en ;
+    unl:intendedArgument2 "The quantity."@en .
+
+unl:per a owl:ObjectProperty ;
+    rdfs:label "proportion"@en ;
+    unl:relationCode "per" ;
+    rdfs:comment "The reference unit for a proportion, rate, or distribution."@en ;
+    unl:intendedArgument1 "The distributed thing."@en ;
+    unl:intendedArgument2 "The reference unit."@en .
+
+unl:fmt a owl:ObjectProperty ;
+    rdfs:label "range"@en ;
+    unl:relationCode "fmt" ;
+    rdfs:comment "A range between two things (a non-spatial, non-temporal from-to span, e.g. a numeric range)."@en ;
+    unl:intendedArgument1 "The ranged thing."@en ;
+    unl:intendedArgument2 "The bounds of the range."@en .
+
+#################################################################
+# Logical connectives and explicit non-relation
+#
+# 'and' and 'or' relate two Universal Words / scopal units rather
+# than an event to a participant, and are not intended as
+# rdfs:subPropertyOf targets for domain object properties -- they
+# are included for inventory completeness and paper cross-reference
+# only.
+#################################################################
+
+unl:and a owl:ObjectProperty ;
+    rdfs:label "and"@en ;
+    unl:relationCode "and" ;
+    rdfs:comment "A conjunctive relation between two concepts or scopal units. Logical connective, not a case relation; not intended as a grounding target for domain object properties."@en .
+
+unl:or a owl:ObjectProperty ;
+    rdfs:label "or"@en ;
+    unl:relationCode "or" ;
+    rdfs:comment "A disjunctive (selectional) relation between two concepts or scopal units. Logical connective, not a case relation; not intended as a grounding target for domain object properties."@en .
+
+unl:smd a owl:ObjectProperty ;
+    rdfs:label "not semantically related"@en ;
+    unl:relationCode "smd" ;
+    rdfs:comment "Explicit marker that two concepts are juxtaposed (e.g. co-occur in a compound or sequence) without a semantically meaningful relation between them. Useful as a documented, deliberate non-grounding when a domain property genuinely has no UNL root -- see the architecture note's 'invalid grounding' examples for when NOT to reach for this."@en .
